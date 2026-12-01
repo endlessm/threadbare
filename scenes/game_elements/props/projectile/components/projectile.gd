@@ -40,6 +40,9 @@ extends RigidBody2D
 ## The speed after the projectile gets hit.
 @export_range(10., 100., 5., "or_greater", "or_less", "suffix:m/s") var hit_speed: float = 100.0
 
+## How fast the projectile reaches its current speed: [member speed] or [member hit_speed].
+@export_range(10, 4000, 10, "or_greater", "suffix:px/s²") var speed_step: float = 400.0
+
 ## The initial direction.
 @export var direction: Vector2 = Vector2(0, -1):
 	set = _set_direction
@@ -77,6 +80,9 @@ extends RigidBody2D
 
 var _dissapear_timer: Timer
 var _trail_particles: GPUParticles2D
+
+## True after being repelled, see [method got_repelled].
+var _is_repelled: bool = false
 
 @onready var visible_things: Node2D = %VisibleThings
 @onready var animated_sprite_2d: AnimatedSprite2D = %AnimatedSprite2D
@@ -145,13 +151,37 @@ func _process(_delta: float) -> void:
 	visible_things.rotation = linear_velocity.angle()
 
 
-func _physics_process(_delta: float) -> void:
+func _physics_process(delta: float) -> void:
 	if node_to_follow:
 		var direction_to_target: Vector2 = global_position.direction_to(
 			node_to_follow.global_position
 		)
 		var force: Vector2 = direction_to_target * speed
 		constant_force = force
+
+	# The impulses of _ready() and got_repelled() are only applied in the next physics step. Until
+	# then the velocity is zero, and setting it would cancel them.
+	if linear_velocity.is_zero_approx():
+		return
+
+	# Keep the direction, which changes with bounces and the force above, and move the speed
+	# toward the current one.
+	var current_speed := move_toward(
+		linear_velocity.length(),
+		_get_target_speed(),
+		speed_step * delta,
+	)
+	linear_velocity = linear_velocity.normalized() * current_speed
+
+
+## The speed to move at: [member hit_speed] after being repelled, otherwise [member speed].
+func _get_target_speed() -> float:
+	var target_speed := speed
+	if _is_repelled:
+		target_speed = hit_speed
+	# The speeds are applied as impulses (see _ready() and got_repelled()), so the projectile
+	# moves at the speed divided by its mass.
+	return target_speed / mass
 
 
 ## Add a small effect scene to the current scene in the current position.
@@ -186,6 +216,7 @@ func _on_body_entered(body: Node2D) -> void:
 ## Called from the Repel component when this body
 ## enters the repel area.
 func got_repelled(repel_direction: Vector2) -> void:
+	_is_repelled = true
 	_on_projectile_hit()
 	var hit_vector: Vector2 = repel_direction * hit_speed
 	hit_sound.play()
