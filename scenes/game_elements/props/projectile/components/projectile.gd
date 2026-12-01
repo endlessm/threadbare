@@ -114,6 +114,8 @@ func _set_can_hit_enemy(new_can_hit_enemy: bool) -> void:
 
 
 func _ready() -> void:
+	body_entered.connect(_on_body_entered)
+
 	if trail_fx_scene:
 		_trail_particles = trail_fx_scene.instantiate()
 		trail_fx_marker.add_child(_trail_particles)
