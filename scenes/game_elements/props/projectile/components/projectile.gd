@@ -51,7 +51,8 @@ extends RigidBody2D
 @export_range(0., 10., 0.1, "or_greater", "suffix:s") var duration: float = 5.0
 
 ## If set, the projectile will constantly adjust itself to target this node. It will still start
-## moving in the initial [member direction].
+## moving in the initial [member direction]. It stops following it once repelled, so it goes in
+## the exact direction it was repelled.
 @export var node_to_follow: Node2D = null
 
 @export_group("FXs")
@@ -152,7 +153,7 @@ func _process(_delta: float) -> void:
 
 
 func _physics_process(delta: float) -> void:
-	if node_to_follow:
+	if node_to_follow and not _is_repelled:
 		var direction_to_target: Vector2 = global_position.direction_to(
 			node_to_follow.global_position
 		)
@@ -217,6 +218,8 @@ func _on_body_entered(body: Node2D) -> void:
 ## enters the repel area.
 func got_repelled(repel_direction: Vector2) -> void:
 	_is_repelled = true
+	# The force stays applied until changed, so remove the homing force.
+	constant_force = Vector2.ZERO
 	_on_projectile_hit()
 	var hit_vector: Vector2 = repel_direction * hit_speed
 	hit_sound.play()
