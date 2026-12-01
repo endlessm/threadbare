@@ -143,6 +143,9 @@ func _ready() -> void:
 
 func _process(_delta: float) -> void:
 	visible_things.rotation = linear_velocity.angle()
+
+
+func _physics_process(_delta: float) -> void:
 	if node_to_follow:
 		var direction_to_target: Vector2 = global_position.direction_to(
 			node_to_follow.global_position
