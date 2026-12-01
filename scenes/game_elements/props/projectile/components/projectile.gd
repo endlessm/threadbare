@@ -40,8 +40,18 @@ extends RigidBody2D
 ## The speed after the projectile gets hit.
 @export_range(10., 100., 5., "or_greater", "or_less", "suffix:m/s") var hit_speed: float = 100.0
 
-## How fast the projectile reaches its current speed: [member speed] or [member hit_speed].
+## The fraction of [member speed] that the projectile moves at while slowed down, see
+## [method slow_down]. Also after being repelled, so it's never relative to [member hit_speed].
+@export_range(0.0, 1.0, 0.05) var slowdown_factor: float = 0.1
+
+## How fast the projectile speeds up to its current speed: [member speed], [member hit_speed], or
+## [member speed] multiplied by [member slowdown_factor] while slowed down. For example, after
+## [code]slow_down(false)[/code].
 @export_range(10, 4000, 10, "or_greater", "suffix:px/s²") var speed_step: float = 400.0
+
+## How fast the projectile slows down to its current speed, when it's faster. For example, after
+## [code]slow_down(true)[/code].
+@export_range(10, 4000, 10, "or_greater", "suffix:px/s²") var slowdown_step: float = 400.0
 
 ## The initial direction.
 @export var direction: Vector2 = Vector2(0, -1):
@@ -81,6 +91,9 @@ extends RigidBody2D
 
 var _dissapear_timer: Timer
 var _trail_particles: GPUParticles2D
+
+## Set by [method slow_down].
+var _is_slowed: bool = false
 
 ## True after being repelled, see [method got_repelled].
 var _is_repelled: bool = false
@@ -167,22 +180,30 @@ func _physics_process(delta: float) -> void:
 
 	# Keep the direction, which changes with bounces and the force above, and move the speed
 	# toward the current one.
-	var current_speed := move_toward(
-		linear_velocity.length(),
-		_get_target_speed(),
-		speed_step * delta,
-	)
+	var target_speed := _get_target_speed()
+	var step := slowdown_step if linear_velocity.length() > target_speed else speed_step
+	var current_speed := move_toward(linear_velocity.length(), target_speed, step * delta)
 	linear_velocity = linear_velocity.normalized() * current_speed
 
 
-## The speed to move at: [member hit_speed] after being repelled, otherwise [member speed].
+## The speed to move at: [member speed] multiplied by [member slowdown_factor] while slowed
+## down, [member hit_speed] after being repelled, otherwise [member speed].
 func _get_target_speed() -> float:
 	var target_speed := speed
-	if _is_repelled:
+	if _is_slowed:
+		target_speed = speed * slowdown_factor
+	elif _is_repelled:
 		target_speed = hit_speed
 	# The speeds are applied as impulses (see _ready() and got_repelled()), so the projectile
 	# moves at the speed divided by its mass.
 	return target_speed / mass
+
+
+## Slow down the projectile to [member slowdown_factor] of [member speed], by
+## [member slowdown_step], if [param slowed] is true. Otherwise, speed it back up, by
+## [member speed_step]. Being repelled also speeds it back up.
+func slow_down(slowed: bool) -> void:
+	_is_slowed = slowed
 
 
 ## Add a small effect scene to the current scene in the current position.
@@ -217,6 +238,8 @@ func _on_body_entered(body: Node2D) -> void:
 ## Called from the Repel component when this body
 ## enters the repel area.
 func got_repelled(repel_direction: Vector2) -> void:
+	# Leave at the full repel speed, even if it was slowed.
+	_is_slowed = false
 	_is_repelled = true
 	# The force stays applied until changed, so remove the homing force.
 	constant_force = Vector2.ZERO
