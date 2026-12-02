@@ -7,6 +7,7 @@ class_name LoreInfo
 const ABILITIES_NAMES: Dictionary[Enums.PlayerAbilities, String] = {
 	Enums.PlayerAbilities.ABILITY_A: "Repel",
 	Enums.PlayerAbilities.ABILITY_A_MODIFIER_1: "Hum",
+	Enums.PlayerAbilities.ABILITY_A_MODIFIER_2: "Slowdown Projectiles",
 	Enums.PlayerAbilities.ABILITY_B: "Grapple",
 	Enums.PlayerAbilities.ABILITY_B_MODIFIER_1: "Longer Thread",
 }
