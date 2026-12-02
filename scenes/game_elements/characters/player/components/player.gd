@@ -113,6 +113,23 @@ func _set_sprite_frames(new_sprite_frames: SpriteFrames) -> void:
 	update_configuration_warnings()
 
 
+func _notification(what: int) -> void:
+	match what:
+		NOTIFICATION_EDITOR_PRE_SAVE:
+			# Save the abilities hidden, even if made visible while editing, so each player in
+			# a level doesn't show all of them in the editor. When the game runs, they are shown
+			# or hidden from the abilities of the player.
+			if not is_node_ready():
+				return
+			for ability: Node2D in [
+				player_repel,
+				player_hum,
+				player_slowdown_projectiles,
+				player_hook,
+			]:
+				ability.visible = false
+
+
 func _toggle_player_behavior(behavior_node: Node2D, is_active: bool) -> void:
 	behavior_node.visible = is_active
 	behavior_node.process_mode = (
