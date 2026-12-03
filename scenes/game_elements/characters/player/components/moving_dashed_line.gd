@@ -1,14 +1,17 @@
 # SPDX-FileCopyrightText: The Threadbare Authors
 # SPDX-License-Identifier: MPL-2.0
+@tool
 class_name MovingDashedLine
 extends Node2D
 ## Draws dashes that move along a path of [member points], and fade out toward the end of the
 ## line.
 ##
-## The movement shows which way the line goes. The dashes follow the corners of the path. The
-## points are in global coordinates, so this node is [member CanvasItem.top_level]. For example,
-## [PlayerDetectBarrels] uses it to show where a projectile would go if repelled, bouncing off
-## walls.
+## The movement shows which way the line goes. The dashes follow the corners of the path. For
+## example, [PlayerDetectBarrels] uses it to show where a projectile would go if repelled, bouncing
+## off walls.
+## [br][br]
+## The points are in global coordinates, so enable [member CanvasItem.top_level] in the scene where
+## it's used, and leave the node at the origin. The editor warns if it's not enabled.
 
 ## The length of each dash.
 @export_range(1.0, 100.0, 1.0, "or_greater", "suffix:px") var dash_length: float = 14.0
@@ -36,26 +39,32 @@ var length: float = 150.0
 ## in and out. Transparent at first, so the line is hidden.
 var color: Color = Color.TRANSPARENT
 
-var _is_drawn: bool = false
+
+func _set(property: StringName, _value: Variant) -> bool:
+	if property == &"top_level" and Engine.is_editor_hint():
+		# This is called before the value is set, so update the warning afterwards.
+		update_configuration_warnings.call_deferred()
+	# Let the property be set as usual.
+	return false
 
 
-func _ready() -> void:
-	top_level = true
+func _get_configuration_warnings() -> PackedStringArray:
+	if not top_level:
+		return ["Enable Top Level, in Visibility, because the points are in global coordinates."]
+	return []
 
 
 func _process(_delta: float) -> void:
-	var is_shown := color.a > 0.0 and points.size() >= 2
-	# Redraw while shown, because the dashes move, and once more to clear the line. Redrawing has a
-	# cost, especially on the web.
-	if is_shown or _is_drawn:
+	if Engine.is_editor_hint():
+		return
+	# Hiding the node hides what it drew, without a redraw. Showing it again redraws it.
+	visible = color.a > 0.0 and points.size() >= 2
+	if visible:
 		queue_redraw()
-	_is_drawn = is_shown
 
 
 ## Draw all the dashes in a single call.
 func _draw() -> void:
-	if color.a <= 0.0 or points.size() < 2:
-		return
 	var colors := PackedColorArray()
 	var pieces := get_dash_pieces(colors)
 	# Drawing an empty multiline is an error.
