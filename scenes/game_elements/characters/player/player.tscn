@@ -15,6 +15,8 @@
 [ext_resource type="PackedScene" uid="uid://cl06pid826dtg" path="res://scenes/game_elements/characters/player/components/player_repel.tscn" id="12_tnibl"]
 [ext_resource type="PackedScene" uid="uid://b3111eergq5yg" path="res://scenes/game_elements/characters/player/components/player_hook.tscn" id="13_ecbbk"]
 [ext_resource type="PackedScene" uid="uid://br0c0qtl0rvcc" path="res://scenes/game_elements/characters/player/components/player_hum.tscn" id="13_tnibl"]
+[ext_resource type="PackedScene" uid="uid://dwa6m0dbq0i6t" path="res://scenes/game_elements/characters/player/components/player_slowdown_projectiles.tscn" id="15_5lbww"]
+[ext_resource type="PackedScene" uid="uid://41wtrvjp3rujc" path="res://scenes/game_elements/characters/player/components/player_detect_barrels.tscn" id="16_detect_barrels"]
 [ext_resource type="Script" uid="uid://bk52qjv58locq" path="res://scenes/game_logic/light2d_behaviors/artificial_light_behavior.gd" id="16_ecbbk"]
 [ext_resource type="Texture2D" uid="uid://b5ooaiyxdrp6a" path="res://scenes/game_elements/components/light_texture_256x256.tres" id="16_tnibl"]
 
@@ -437,16 +439,29 @@ debug_color = Color(0.6, 0.54, 0, 0)
 
 [node name="PlayerRepel" parent="." unique_id=1324972992 instance=ExtResource("12_tnibl")]
 unique_name_in_owner = true
+visible = false
 position = Vector2(0, -24)
 
 [node name="PlayerHum" parent="." unique_id=1841515494 instance=ExtResource("13_tnibl")]
 unique_name_in_owner = true
+visible = false
 position = Vector2(0, -24)
 
 [node name="PlayerHook" parent="." unique_id=1972626703 node_paths=PackedStringArray("character") instance=ExtResource("13_ecbbk")]
 unique_name_in_owner = true
+visible = false
 position = Vector2(0, -20)
 character = NodePath("..")
+
+[node name="PlayerSlowdownProjectiles" parent="." unique_id=1006508383 instance=ExtResource("15_5lbww")]
+unique_name_in_owner = true
+visible = false
+position = Vector2(0, -24)
+
+[node name="PlayerDetectBarrels" parent="." unique_id=1232358639 instance=ExtResource("16_detect_barrels")]
+unique_name_in_owner = true
+visible = false
+position = Vector2(0, -24)
 
 [node name="AnimationPlayer" type="AnimationPlayer" parent="." unique_id=683750023]
 unique_name_in_owner = true

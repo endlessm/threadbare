@@ -40,6 +40,19 @@ extends RigidBody2D
 ## The speed after the projectile gets hit.
 @export_range(10., 100., 5., "or_greater", "or_less", "suffix:m/s") var hit_speed: float = 100.0
 
+## The fraction of [member speed] that the projectile moves at while slowed down, see
+## [method slow_down]. Also after being repelled, so it's never relative to [member hit_speed].
+@export_range(0.0, 1.0, 0.05) var slowdown_factor: float = 0.1
+
+## How fast the projectile speeds up to its current speed: [member speed], [member hit_speed], or
+## [member speed] multiplied by [member slowdown_factor] while slowed down. For example, after
+## [code]slow_down(false)[/code].
+@export_range(10, 4000, 10, "or_greater", "suffix:px/s²") var speed_step: float = 400.0
+
+## How fast the projectile slows down to its current speed, when it's faster. For example, after
+## [code]slow_down(true)[/code].
+@export_range(10, 4000, 10, "or_greater", "suffix:px/s²") var slowdown_step: float = 400.0
+
 ## The initial direction.
 @export var direction: Vector2 = Vector2(0, -1):
 	set = _set_direction
@@ -48,7 +61,8 @@ extends RigidBody2D
 @export_range(0., 10., 0.1, "or_greater", "suffix:s") var duration: float = 5.0
 
 ## If set, the projectile will constantly adjust itself to target this node. It will still start
-## moving in the initial [member direction].
+## moving in the initial [member direction]. It stops following it once repelled, so it goes in
+## the exact direction it was repelled.
 @export var node_to_follow: Node2D = null
 
 @export_group("FXs")
@@ -77,6 +91,12 @@ extends RigidBody2D
 
 var _dissapear_timer: Timer
 var _trail_particles: GPUParticles2D
+
+## Set by [method slow_down].
+var _is_slowed: bool = false
+
+## True after being repelled, see [method got_repelled].
+var _is_repelled: bool = false
 
 @onready var visible_things: Node2D = %VisibleThings
 @onready var animated_sprite_2d: AnimatedSprite2D = %AnimatedSprite2D
@@ -114,6 +134,8 @@ func _set_can_hit_enemy(new_can_hit_enemy: bool) -> void:
 
 
 func _ready() -> void:
+	body_entered.connect(_on_body_entered)
+
 	if trail_fx_scene:
 		_trail_particles = trail_fx_scene.instantiate()
 		trail_fx_marker.add_child(_trail_particles)
@@ -141,12 +163,47 @@ func _ready() -> void:
 
 func _process(_delta: float) -> void:
 	visible_things.rotation = linear_velocity.angle()
-	if node_to_follow:
+
+
+func _physics_process(delta: float) -> void:
+	if node_to_follow and not _is_repelled:
 		var direction_to_target: Vector2 = global_position.direction_to(
 			node_to_follow.global_position
 		)
 		var force: Vector2 = direction_to_target * speed
 		constant_force = force
+
+	# The impulses of _ready() and got_repelled() are only applied in the next physics step. Until
+	# then the velocity is zero, and setting it would cancel them.
+	if linear_velocity.is_zero_approx():
+		return
+
+	# Keep the direction, which changes with bounces and the force above, and move the speed
+	# toward the current one.
+	var target_speed := _get_target_speed()
+	var step := slowdown_step if linear_velocity.length() > target_speed else speed_step
+	var current_speed := move_toward(linear_velocity.length(), target_speed, step * delta)
+	linear_velocity = linear_velocity.normalized() * current_speed
+
+
+## The speed to move at: [member speed] multiplied by [member slowdown_factor] while slowed
+## down, [member hit_speed] after being repelled, otherwise [member speed].
+func _get_target_speed() -> float:
+	var target_speed := speed
+	if _is_slowed:
+		target_speed = speed * slowdown_factor
+	elif _is_repelled:
+		target_speed = hit_speed
+	# The speeds are applied as impulses (see _ready() and got_repelled()), so the projectile
+	# moves at the speed divided by its mass.
+	return target_speed / mass
+
+
+## Slow down the projectile to [member slowdown_factor] of [member speed], by
+## [member slowdown_step], if [param slowed] is true. Otherwise, speed it back up, by
+## [member speed_step]. Being repelled also speeds it back up.
+func slow_down(slowed: bool) -> void:
+	_is_slowed = slowed
 
 
 ## Add a small effect scene to the current scene in the current position.
@@ -181,6 +238,11 @@ func _on_body_entered(body: Node2D) -> void:
 ## Called from the Repel component when this body
 ## enters the repel area.
 func got_repelled(repel_direction: Vector2) -> void:
+	# Leave at the full repel speed, even if it was slowed.
+	_is_slowed = false
+	_is_repelled = true
+	# The force stays applied until changed, so remove the homing force.
+	constant_force = Vector2.ZERO
 	_on_projectile_hit()
 	var hit_vector: Vector2 = repel_direction * hit_speed
 	hit_sound.play()

@@ -349,6 +349,8 @@ func start() -> void:
 	hit_box.body_entered.connect(_on_got_hit)
 	if odd_shoot:
 		await get_tree().create_timer(throwing_period / 2).timeout
+	# Throw immediately
+	_on_timeout()
 	timer.start()
 	_initial_position = position
 	_set_target_position()
