@@ -5,6 +5,9 @@ extends RefCounted
 
 const CENTRO_DEL_HALO := Vector2(0.5, 0.5)
 const BORDE_DEL_HALO := Vector2(0.5, 0.0)
+## Marca los proyectiles que lanzan las sombras (y Elián). El nombre viene de cuando eran los
+## únicos que llevaban la flecha de empuje: ahora la flecha la dibuja el jugador para todos.
+const META_CON_FLECHA: StringName = &"con_flecha"
 
 
 static func textura_de_halo(tamano: int, opacidad_central: float = 1.0) -> GradientTexture2D:

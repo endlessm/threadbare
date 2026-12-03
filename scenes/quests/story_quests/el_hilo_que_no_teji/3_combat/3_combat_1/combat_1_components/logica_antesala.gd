@@ -6,7 +6,7 @@ extends Node2D
 const AyudasDeEscena = preload("../../../shared/scripts/ayudas_de_escena.gd")
 const BendicionDeLazaro = preload("../../../shared/scripts/bendicion_de_lazaro.gd")
 const BendicionDeLuto = preload("../../../shared/scripts/bendicion_de_luto.gd")
-const FlechaDeEmpuje = preload("../../../shared/scripts/flecha_de_empuje.gd")
+
 
 ## elian_entrance.wav
 const SONIDO_ENTRADA_ELIAN: AudioStream = preload("uid://5m257w00i35m")
@@ -109,7 +109,6 @@ static var _pensamientos_dichos: Dictionary = {}
 var jarrones_llenos: int = 0
 var orillas: TileMapLayer
 var puentes_tejidos: Array[TileMapLayer] = []
-var flecha: FlechaDeEmpuje
 var bendicion: BendicionDeLazaro
 var bendicion_de_luto: BendicionDeLuto
 var _primer_proyectil_visto: bool = false
@@ -187,15 +186,9 @@ func _ready() -> void:
 func _preparar_bendiciones() -> void:
 	if jarrones_llenos >= PUENTE_DE_CADA_JARRON.size():
 		return
-	flecha = FlechaDeEmpuje.new()
-	flecha.jugador = jugador
-	for nombre in PUENTE_DE_CADA_JARRON:
-		flecha.jarrones.append(get_node_or_null(RUTA_OBJETOS + nombre))
-	add_child(flecha)
 	bendicion = BendicionDeLazaro.new()
 	bendicion.jugador = jugador
 	bendicion.nivel = scene_file_path
-	bendicion.flecha = flecha
 	bendicion.cuenta_propia = false
 	add_child(bendicion)
 	bendicion_de_luto = BendicionDeLuto.new()
@@ -420,7 +413,7 @@ func _proyectiles_vivos() -> Array[Node2D]:
 	for nodo in get_tree().get_nodes_in_group(GRUPO_PROYECTILES):
 		var proyectil := nodo as Node2D
 		if proyectil and not proyectil.is_queued_for_deletion():
-			if proyectil.has_meta(FlechaDeEmpuje.META_CON_FLECHA):
+			if proyectil.has_meta(AyudasDeEscena.META_CON_FLECHA):
 				vivos.append(proyectil)
 	return vivos
 
@@ -486,7 +479,7 @@ func _subir_proyectil(nodo: Node) -> void:
 	if nodo is Node2D and nodo.is_in_group("projectiles"):
 		nodo.z_index = maxi(nodo.z_index, Z_PROYECTILES)
 		# Todos los proyectiles de esta sala los lanzan sombras, así que todos llevan flecha.
-		nodo.set_meta(FlechaDeEmpuje.META_CON_FLECHA, true)
+		nodo.set_meta(AyudasDeEscena.META_CON_FLECHA, true)
 		if not _primer_proyectil_visto and not jarrones_guardados.has(JARRON_DEL_TUTORIAL):
 			nodo.set_meta(GolpesALino.META_SIN_DANO, true)
 		_primer_proyectil_visto = true
@@ -539,8 +532,8 @@ func _quitar_sombras() -> void:
 
 func _despejar_la_antesala() -> void:
 	_quitar_sombras()
-	if flecha:
-		flecha.activa = false
+	if is_instance_valid(bendicion):
+		bendicion.quitar_ayudas()
 	_pensamientos_en_espera.clear()
 	get_tree().call_group(GRUPO_PROYECTILES, "remove")
 	_sonar_entrada_de_elian()
