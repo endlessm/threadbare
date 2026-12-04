@@ -31,6 +31,13 @@ func _ready() -> void:
 	DialogueManager.dialogue_ended.connect(_on_dialogue_ended)
 
 
+func _exit_tree() -> void:
+	# Input keeps the cursor textures until the engine is gone, after the renderer that holds
+	# them. Clear them while the game quits, so they are freed before.
+	Input.set_custom_mouse_cursor(null, Input.CURSOR_ARROW)
+	Input.set_custom_mouse_cursor(null, Input.CURSOR_CROSS)
+
+
 ## Allow showing the mouse cursor, because the mouse can be used. Call
 ## [method release] when it can't be used anymore. Each call to this needs a
 ## matching call to [method release].
