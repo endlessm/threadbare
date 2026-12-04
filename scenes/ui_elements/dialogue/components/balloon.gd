@@ -42,11 +42,12 @@ var temporary_game_states: Array = []:
 	set(new_value):
 		var player := get_tree().get_first_node_in_group("player") as Node2D
 		if player:
-			if "player_name" in player:
-				_player_name = player.player_name
 			new_value.append(player)
+		if player and "player_name" in player:
+			_player_name = player.player_name
 		else:
-			# This ensures that the player_name variable is available in any dialogue.
+			# This ensures that the player_name variable is available in any dialogue, also when
+			# there is no player or it doesn't have a player_name, like a sprite in a cinematic.
 			# With this the dialogue file template can have {{ player_name }}.
 			new_value.append({ "player_name": _player_name })
 		temporary_game_states = new_value
