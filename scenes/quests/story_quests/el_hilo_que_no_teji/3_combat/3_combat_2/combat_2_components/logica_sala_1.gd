@@ -7,7 +7,7 @@ const AyudasDeEscena = preload("../../../shared/scripts/ayudas_de_escena.gd")
 const EfectosFinal = preload("efectos_final.gd")
 const BendicionDeLazaro = preload("../../../shared/scripts/bendicion_de_lazaro.gd")
 const BendicionDeLuto = preload("../../../shared/scripts/bendicion_de_luto.gd")
-const FlechaDeEmpuje = preload("../../../shared/scripts/flecha_de_empuje.gd")
+
 const CinematicaFinal = preload("cinematica_final.gd")
 const TextoPensamiento = preload("../../../shared/scripts/texto_pensamiento.gd")
 const SaturacionManager = preload("../../../shared/scripts/saturacion_manager.gd")
@@ -222,14 +222,9 @@ func _preparar_efectos() -> void:
 func _preparar_ayudas() -> void:
 	efectos.sombras_con_flecha = sombras_izq + sombras_der + [elian]
 	efectos.dormir_vacio()
-	var flecha := FlechaDeEmpuje.new()
-	flecha.jugador = jugador
-	flecha.jarrones = jarrones_izq + jarrones_der + jarrones_boss
-	add_child(flecha)
 	bendicion = BendicionDeLazaro.new()
 	bendicion.jugador = jugador
 	bendicion.nivel = NIVEL
-	bendicion.flecha = flecha
 	bendicion.elian = elian
 	add_child(bendicion)
 	# Luto solo ayuda hasta que se abre la puerta de Elián: ahí Lázaro lo llama.

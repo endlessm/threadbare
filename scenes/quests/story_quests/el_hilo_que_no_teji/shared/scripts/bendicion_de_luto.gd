@@ -2,8 +2,12 @@
 # SPDX-License-Identifier: MPL-2.0
 extends Node
 ## La bendición de Luto: tras el primer deshilado, Luto aparece como fantasma y se queda junto a
-## Lino. Mientras esté con él, los proyectiles que se le acercan dentro de su zona van más
-## despacio y se tiñen de azul. Termina cuando Lázaro lo llama, antes de la sala de Elián.
+## Lino. Mientras esté con él, los proyectiles dentro de su zona van más despacio y se tiñen de
+## azul. Termina cuando Lázaro lo llama, antes de la sala de Elián.
+## [br][br]
+## Los frena la habilidad del jugador [PlayerSlowdownProjectiles], que también dibuja el círculo
+## de la zona. Se concede con [constant Enums.PlayerAbilities.ABILITY_A_MODIFIER_2] cuando Luto
+## se une a Lino, también al empezar cada nivel en el que sigue con él, y se quita cuando se va.
 
 const AyudasDeEscena = preload("ayudas_de_escena.gd")
 const LutoFantasma = preload("luto_fantasma.gd")
@@ -36,12 +40,7 @@ const ESPERA_INICIAL: float = 1.5
 const PAUSA_ANTES_DE_RESPONDER: float = 0.5
 const PAUSA_ANTES_DE_IRSE: float = 0.4
 
-## Hasta dónde llega la protección de Luto, y cuánto frena: no se detienen, solo se arrastran.
-const DISTANCIA_DE_FRENADO: float = 130.0
-const VELOCIDAD_AL_FRENAR: float = 0.4
-const TIEMPO_DE_FRENADO: float = 0.35
 const GRUPO_PROYECTILES: StringName = &"projectiles"
-const META_VELOCIDAD: StringName = &"velocidad_antes_de_luto"
 const META_HALO: StringName = &"halo_de_luto"
 
 ## Un proyectil frenado se tiñe de azul y lleva un pequeño halo, para ver quién lo frena.
@@ -60,7 +59,7 @@ static var _despedida_en: Dictionary = {}
 static var _partida_con_luto: int = -1
 static var _partida_sin_luto: int = -1
 
-var jugador: Node2D
+var jugador: Player
 ## Nombre con el que este nivel cuenta sus muertes en ElHiloQueNoTejiState.
 var nivel: String
 
@@ -128,16 +127,16 @@ func _physics_process(delta: float) -> void:
 	if not _activa or not is_instance_valid(jugador):
 		return
 	var frenando: int = 0
+	var zona := jugador.player_slowdown_projectiles
 	for proyectil in get_tree().get_nodes_in_group(GRUPO_PROYECTILES):
 		var cuerpo := proyectil as RigidBody2D
 		if not cuerpo:
 			continue
-		# azul mientras esté dentro de la zona, venga o se aleje; solo frena el que se acerca
+		# Azul mientras esté dentro de la zona, que es donde la habilidad lo frena.
 		var dentro: bool = (
-			jugador.global_position.distance_to(cuerpo.global_position) <= DISTANCIA_DE_FRENADO
+			zona.global_position.distance_to(cuerpo.global_position) <= zona.radius
 		)
 		if dentro:
-			_frenar(cuerpo, delta)
 			frenando += 1
 		_marcar(cuerpo, dentro, delta)
 	if is_instance_valid(_proteccion):
@@ -150,6 +149,7 @@ func despedirse() -> void:
 	if not _activa:
 		return
 	_activa = false
+	GameState.player.set_ability(Enums.PlayerAbilities.ABILITY_A_MODIFIER_2, false)
 	_despedida_en[nivel] = ElHiloQueNoTejiState.numero_partida
 	_partida_sin_luto = ElHiloQueNoTejiState.numero_partida
 	_soltar_proyectiles()
@@ -199,13 +199,13 @@ func _acompanar_a_lino(con_motas: bool) -> void:
 	if _activa or not is_instance_valid(jugador):
 		return
 	_activa = true
+	GameState.player.set_ability(Enums.PlayerAbilities.ABILITY_A_MODIFIER_2, true)
 	_crear_proteccion(con_motas)
 	_crear_luto()
 
 
 func _crear_proteccion(con_motas: bool) -> void:
 	_proteccion = ProteccionDeLuto.new()
-	_proteccion.radio = DISTANCIA_DE_FRENADO
 	jugador.add_child(_proteccion)
 	if con_motas:
 		_proteccion.soltar_motas()
@@ -240,38 +240,6 @@ func _lugar_libre_junto_a_lino() -> Vector2:
 		if espacio.intersect_ray(rayo).is_empty():
 			return lugar
 	return jugador.global_position + LUGARES_PARA_LUTO[0]
-
-
-## Frena el proyectil que viene hacia Lino y alarga su vida lo que pierde por ir más despacio,
-## para que llegue tan lejos como habría llegado sin frenar.
-func _frenar(cuerpo: RigidBody2D, delta: float) -> void:
-	var hacia_lino: Vector2 = jugador.global_position - cuerpo.global_position
-	var velocidad: Vector2 = cuerpo.linear_velocity
-	# Solo los que vienen hacia Lino: los que él repele se van a su velocidad.
-	if velocidad.dot(hacia_lino) <= 0.0:
-		return
-	var normal: float = maxf(cuerpo.get_meta(META_VELOCIDAD, 0.0), velocidad.length())
-	cuerpo.set_meta(META_VELOCIDAD, normal)
-	var frenada: float = normal * VELOCIDAD_AL_FRENAR
-	if velocidad.length() > frenada:
-		var paso: float = (normal - frenada) * delta / TIEMPO_DE_FRENADO
-		cuerpo.linear_velocity = velocidad.normalized() * maxf(velocidad.length() - paso, frenada)
-	_compensar_la_duracion(cuerpo, normal, delta)
-
-
-## Suma a la vida del proyectil el tiempo que deja de recorrer por ir más despacio.
-func _compensar_la_duracion(cuerpo: RigidBody2D, normal: float, delta: float) -> void:
-	var temporizador: Variant = cuerpo.get("duration_timer")
-	if not temporizador is Timer or normal <= 0.0:
-		return
-	var reloj := temporizador as Timer
-	var perdido: float = 1.0 - clampf(cuerpo.linear_velocity.length() / normal, 0.0, 1.0)
-	if perdido <= 0.0 or reloj.is_stopped():
-		return
-	# start() cambia el tiempo de espera para siempre: se devuelve el original
-	var original: float = reloj.wait_time
-	reloj.start(reloj.time_left + perdido * delta)
-	reloj.wait_time = original
 
 
 ## Tiñe el proyectil y le pone un halo mientras lo frena, y se los quita al soltarlo.

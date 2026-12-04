@@ -4,7 +4,7 @@ extends Node
 ## Efectos del final del nivel 3.2.
 
 const AyudasDeEscena = preload("../../../shared/scripts/ayudas_de_escena.gd")
-const FlechaDeEmpuje = preload("../../../shared/scripts/flecha_de_empuje.gd")
+
 const SHADER_IRIS: Shader = preload("../../../shared/shaders/iris_blanco.gdshader")
 
 const CAPA_SOLO_JUGADOR: int = 512
@@ -352,8 +352,8 @@ func subir_proyectil(nodo: Node) -> void:
 		if not nodo.scene_file_path.ends_with(ORBE_DE_ELIAN) and nodo is CollisionObject2D:
 			nodo.collision_mask |= CAPA_DE_LOS_PUENTES
 		if _lo_lanzo_una_sombra_con_flecha(nodo):
-			nodo.set_meta(FlechaDeEmpuje.META_CON_FLECHA, true)
-		if not nodo.has_meta(FlechaDeEmpuje.META_CON_FLECHA) and nodo.has_signal("body_entered"):
+			nodo.set_meta(AyudasDeEscena.META_CON_FLECHA, true)
+		if not nodo.has_meta(AyudasDeEscena.META_CON_FLECHA) and nodo.has_signal("body_entered"):
 			nodo.body_entered.connect(_deshacer_proyectil.bind(nodo))
 
 

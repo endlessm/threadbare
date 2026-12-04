@@ -3,6 +3,12 @@
 extends Node
 ## La bendición de Lázaro: ayuda a Lino si pasa mucho tiempo sin llenar un jarrón. Una vez
 ## concedida vale hasta el final de la partida, en cualquier nivel.
+## [br][br]
+## La ayuda es la habilidad del jugador [PlayerDetectBarrels]: muestra adónde iría el proyectil
+## más cercano si Lino lo repeliera, y qué jarrón llenaría. Se concede con
+## [constant Enums.PlayerAbilities.ABILITY_A_MODIFIER_3]. Cada nivel de combate deja al jugador
+## solo con la habilidad de repeler al cargarse (ver [PlayerMode]), así que aquí se vuelve a
+## conceder al empezar el nivel si ya se había concedido.
 
 const AyudasDeEscena = preload("ayudas_de_escena.gd")
 
@@ -41,7 +47,6 @@ static var _tiempo_en: Dictionary = {}
 var jugador: Node2D
 ## Nombre con el que este nivel guarda su estado, el mismo que usa para contar sus muertes.
 var nivel: String
-var flecha: Node
 var elian: Node2D
 ## Si es false, el nivel lleva su propia cuenta y llama a conceder() cuando toca.
 var cuenta_propia: bool = true
@@ -61,7 +66,8 @@ static func _fue_concedida() -> bool:
 
 func _ready() -> void:
 	if _fue_concedida():
-		_activar_ayudas()
+		# Diferido, para que vaya después de PlayerMode aunque este se prepare antes en el nivel.
+		_activar_ayudas.call_deferred()
 	if DialogueManager.has_signal("dialogue_started"):
 		DialogueManager.dialogue_started.connect(
 			func(_recurso: Resource) -> void: _en_dialogo = true
@@ -113,8 +119,13 @@ func _decir_desde_lejos() -> void:
 
 
 func _activar_ayudas() -> void:
-	if is_instance_valid(flecha):
-		flecha.activa = true
+	GameState.player.set_ability(Enums.PlayerAbilities.ABILITY_A_MODIFIER_3, true)
+
+
+## Quita la ayuda en este nivel, por ejemplo cuando ya no quedan sombras. En el nivel siguiente
+## se vuelve a conceder si la bendición sigue valiendo.
+func quitar_ayudas() -> void:
+	GameState.player.set_ability(Enums.PlayerAbilities.ABILITY_A_MODIFIER_3, false)
 
 
 func _envolver_en_luz() -> void:
