@@ -1,0 +1,138 @@
+[gd_scene format=3 uid="uid://dnb8hj0e7dku0"]
+
+[ext_resource type="Script" uid="uid://uv73wh3q1qd6" path="res://scenes/game_elements/characters/player/components/player_detect_barrels_test.gd" id="1_test"]
+[ext_resource type="PackedScene" uid="uid://iu2q66clupc6" path="res://scenes/game_elements/characters/player/player.tscn" id="2_player"]
+[ext_resource type="PackedScene" uid="uid://c5jedlvvnnbi0" path="res://scenes/game_elements/props/projectile/ink_blob_projectile.tscn" id="3_projectile"]
+[ext_resource type="PackedScene" uid="uid://y8ha8abfyap2" path="res://scenes/game_elements/props/filling_barrel/filling_barrel.tscn" id="4_barrel"]
+[ext_resource type="PackedScene" uid="uid://lea3l0ewp5fr" path="res://scenes/game_elements/props/filling_barrel/fragile_barrel.tscn" id="5_fragile"]
+[ext_resource type="TileSet" uid="uid://b778cuoftt88r" path="res://tiles/elevation_2.tres" id="6_elevation"]
+
+[node name="DetectBarrelsTest" type="Node2D" unique_id=1219068328]
+script = ExtResource("1_test")
+
+[node name="Camera2D" type="Camera2D" parent="." unique_id=1453598299]
+zoom = Vector2(0.6, 0.6)
+
+[node name="Cases" type="Node2D" parent="." unique_id=599346954]
+unique_name_in_owner = true
+
+[node name="Straight" type="Node2D" parent="Cases" unique_id=324281141]
+metadata/expected_highlight = NodePath("Barrel")
+metadata/repel = true
+
+[node name="Player" parent="Cases/Straight" unique_id=1587582330 instance=ExtResource("2_player")]
+
+[node name="Barrel" parent="Cases/Straight" unique_id=833156912 instance=ExtResource("4_barrel")]
+position = Vector2(500, -11)
+
+[node name="Projectile" parent="Cases/Straight" unique_id=911205048 instance=ExtResource("3_projectile")]
+position = Vector2(70, -24)
+freeze = true
+can_hit_player = false
+duration = 30.0
+
+[node name="OneBounce" type="Node2D" parent="Cases" unique_id=1671997595]
+position = Vector2(1600, 0)
+metadata/expected_highlight = NodePath("Barrel")
+metadata/repel = true
+
+[node name="Player" parent="Cases/OneBounce" unique_id=1735795123 instance=ExtResource("2_player")]
+
+[node name="Wall" type="TileMapLayer" parent="Cases/OneBounce" unique_id=184538691]
+tile_map_data = PackedByteArray(0, 0, 5, 0, 1, 0, 4, 0, 3, 0, 0, 0, 0, 0, 5, 0, 2, 0, 4, 0, 3, 0, 1, 0, 0, 0, 5, 0, 3, 0, 4, 0, 3, 0, 1, 0, 0, 0, 5, 0, 4, 0, 4, 0, 3, 0, 1, 0, 0, 0, 5, 0, 5, 0, 4, 0, 3, 0, 2, 0, 0, 0)
+tile_set = ExtResource("6_elevation")
+
+[node name="Barrel" parent="Cases/OneBounce" unique_id=490495763 instance=ExtResource("4_barrel")]
+position = Vector2(90, 479)
+
+[node name="Projectile" parent="Cases/OneBounce" unique_id=632555386 instance=ExtResource("3_projectile")]
+position = Vector2(60, 36)
+freeze = true
+can_hit_player = false
+duration = 30.0
+
+[node name="OtherLabelBouncesBack" type="Node2D" parent="Cases" unique_id=164393111]
+position = Vector2(3200, 0)
+metadata/expected_highlight = NodePath("Barrel")
+
+[node name="Player" parent="Cases/OtherLabelBouncesBack" unique_id=717233117 instance=ExtResource("2_player")]
+
+[node name="OtherBarrel" parent="Cases/OtherLabelBouncesBack" unique_id=375468907 instance=ExtResource("4_barrel")]
+position = Vector2(300, -11)
+label = "other"
+color = Color(0.6, 0.8, 1, 1)
+
+[node name="Barrel" parent="Cases/OtherLabelBouncesBack" unique_id=2108238268 instance=ExtResource("4_barrel")]
+position = Vector2(-300, -11)
+
+[node name="Projectile" parent="Cases/OtherLabelBouncesBack" unique_id=205120003 instance=ExtResource("3_projectile")]
+position = Vector2(70, -24)
+freeze = true
+can_hit_player = false
+duration = 30.0
+
+[node name="Locked" type="Node2D" parent="Cases" unique_id=719068568]
+position = Vector2(4800, 0)
+metadata/expected_highlight = NodePath("")
+
+[node name="Player" parent="Cases/Locked" unique_id=1850942119 instance=ExtResource("2_player")]
+
+[node name="Barrel" parent="Cases/Locked" unique_id=103963896 instance=ExtResource("4_barrel")]
+position = Vector2(300, -11)
+metadata/locked = true
+
+[node name="Projectile" parent="Cases/Locked" unique_id=1433796789 instance=ExtResource("3_projectile")]
+position = Vector2(70, -24)
+freeze = true
+can_hit_player = false
+duration = 30.0
+
+[node name="FragileSameLabel" type="Node2D" parent="Cases" unique_id=1297693626]
+position = Vector2(6400, 0)
+metadata/expected_highlight = NodePath("FragileBarrel")
+
+[node name="Player" parent="Cases/FragileSameLabel" unique_id=1062421806 instance=ExtResource("2_player")]
+
+[node name="FragileBarrel" parent="Cases/FragileSameLabel" unique_id=1029923417 instance=ExtResource("5_fragile")]
+position = Vector2(400, -11)
+
+[node name="Projectile" parent="Cases/FragileSameLabel" unique_id=219834238 instance=ExtResource("3_projectile")]
+position = Vector2(70, -24)
+freeze = true
+can_hit_player = false
+duration = 30.0
+
+[node name="FragileOtherLabel" type="Node2D" parent="Cases" unique_id=564182978]
+position = Vector2(8000, 0)
+metadata/expected_highlight = NodePath("")
+
+[node name="Player" parent="Cases/FragileOtherLabel" unique_id=1320092513 instance=ExtResource("2_player")]
+
+[node name="FragileBarrel" parent="Cases/FragileOtherLabel" unique_id=1083755900 instance=ExtResource("5_fragile")]
+position = Vector2(400, -11)
+label = "other"
+color = Color(0.6, 0.8, 1, 1)
+
+[node name="Projectile" parent="Cases/FragileOtherLabel" unique_id=1673605674 instance=ExtResource("3_projectile")]
+position = Vector2(70, -24)
+freeze = true
+can_hit_player = false
+duration = 30.0
+
+[node name="RangeAndDefeat" type="Node2D" parent="Cases" unique_id=828895719]
+position = Vector2(9600, 0)
+metadata/expected_highlight = NodePath("FragileBarrel")
+
+[node name="Player" parent="Cases/RangeAndDefeat" unique_id=1267133593 instance=ExtResource("2_player")]
+
+[node name="FragileBarrel" parent="Cases/RangeAndDefeat" unique_id=1544930393 instance=ExtResource("5_fragile")]
+position = Vector2(400, -11)
+
+[node name="Projectile" parent="Cases/RangeAndDefeat" unique_id=953657570 instance=ExtResource("3_projectile")]
+position = Vector2(70, -24)
+freeze = true
+can_hit_player = false
+duration = 30.0
+
+[node name="OutOfRange" type="Marker2D" parent="Cases/RangeAndDefeat" unique_id=1316669956]
+position = Vector2(400, 300)
