@@ -1,0 +1,19 @@
+[gd_scene format=3 uid="uid://7vg52qj6ude"]
+
+[ext_resource type="Script" uid="uid://d4by8wgnai5h3" path="res://scenes/world_map/components/retelling_threadling.gd" id="1_m16vt"]
+[ext_resource type="PackedScene" uid="uid://dgrrudegturnw" path="res://scenes/game_elements/characters/npcs/threadling.tscn" id="2_r75uy"]
+[ext_resource type="Script" uid="uid://id28maao3vdy" path="res://scenes/game_logic/walk_behaviors/path_walk_behavior.gd" id="3_jijd4"]
+
+[node name="RetellingTownie" type="Node2D" unique_id=1477896501]
+script = ExtResource("1_m16vt")
+
+[node name="Townie" parent="." unique_id=1098678013 instance=ExtResource("2_r75uy")]
+unique_name_in_owner = true
+motion_mode = 1
+
+[node name="PathWalkBehavior" type="Node2D" parent="Townie" unique_id=1667400872 node_paths=PackedStringArray("character")]
+unique_name_in_owner = true
+script = ExtResource("3_jijd4")
+turn_around = false
+character = NodePath("..")
+metadata/_custom_type_script = "uid://id28maao3vdy"
