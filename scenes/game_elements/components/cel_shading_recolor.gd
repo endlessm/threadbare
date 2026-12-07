@@ -114,7 +114,8 @@ const SKIN_PALETTE_INDEX := 0
 const HAIR_PALETTE_INDEX := 4
 const CLOTH_PALETTE_INDEX := 8
 
-const TOWNIE_KEYS_PALETTE = preload("uid://bt0d8ui0rahnd")
+## Default to the Threadling palette.
+const DEFAULT_KEYS_PALETTE = preload("uid://bt0d8ui0rahnd")
 
 ## The shader material to modify.
 ## If [member node_to_recolor] has a material of type [ShaderMaterial], that one will be used.
@@ -130,7 +131,7 @@ const TOWNIE_KEYS_PALETTE = preload("uid://bt0d8ui0rahnd")
 	set = _set_node_to_recolor
 
 ## The source or "key" colors to change.
-@export var key_colors_palette: ColorPalette = TOWNIE_KEYS_PALETTE
+@export var key_colors_palette: ColorPalette = DEFAULT_KEYS_PALETTE
 
 ## The output or final colors. Each key color in [member key_colors] will map to a color
 ## of the same index position in this palette.
