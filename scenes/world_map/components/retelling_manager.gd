@@ -12,7 +12,7 @@ extends Node2D
 ## Call [method RetellingThreadling.go_to_the_loom] on each threadling so they join.
 ## Call [method EternalLoom.show_retelling_dialogue] when all threadlings have joined.
 ## May call [method RetellingThreadling.become_helper] on one threadling (at random).
-## Call [method RetellingThreadling.leave_the_loom] on each tothreadling so they leave.
+## Call [method RetellingThreadling.leave_the_loom] on each threadling so they leave.
 
 ## The array of retelling threadlings in Fray's End.
 @export var threadlings: Array[RetellingThreadling] = []

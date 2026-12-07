@@ -56,7 +56,7 @@ func hide_threadling() -> void:
 func prepare_walk() -> float:
 	path_walk_behavior.walking_path = enter_path
 
-	# Randomize the speed of each threadlingthreadling.
+	# Randomize the speed of each threadling.
 	path_walk_behavior.speeds = CharacterSpeeds.new()
 	path_walk_behavior.speeds.walk_speed = randf_range(175, 264)
 
