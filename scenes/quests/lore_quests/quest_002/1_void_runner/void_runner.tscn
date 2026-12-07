@@ -37,8 +37,8 @@
 [ext_resource type="SpriteFrames" uid="uid://cuokvpf58hkee" path="res://scenes/game_elements/props/tree/components/tree_spriteframes_purple.tres" id="20_twlcp"]
 [ext_resource type="SpriteFrames" uid="uid://brspwu70qbdaf" path="res://scenes/game_elements/props/tree/components/tree_spriteframes_blue.tres" id="21_xqo3t"]
 [ext_resource type="PackedScene" uid="uid://fuhl3l6gxq5k" path="res://scenes/game_elements/props/collectible_item/collectible_item.tscn" id="22_auh5r"]
-[ext_resource type="Resource" uid="uid://cy6q1djsmma1f" path="res://scenes/quests/lore_quests/quest_002/1_void_runner/components/townie.dialogue" id="22_tsnue"]
-[ext_resource type="PackedScene" uid="uid://dgrrudegturnw" path="res://scenes/game_elements/characters/npcs/townie.tscn" id="23_kfcfu"]
+[ext_resource type="Resource" uid="uid://cy6q1djsmma1f" path="res://scenes/quests/lore_quests/quest_002/1_void_runner/components/threadling.dialogue" id="22_tsnue"]
+[ext_resource type="PackedScene" uid="uid://dgrrudegturnw" path="res://scenes/game_elements/characters/npcs/threadling.tscn" id="23_kfcfu"]
 [ext_resource type="PackedScene" uid="uid://dme77bdscoo1o" path="res://scenes/quests/lore_quests/quest_002/1_void_runner/components/monk.tscn" id="23_swnl7"]
 [ext_resource type="SpriteFrames" uid="uid://2ek86nvw6y28" path="res://scenes/game_elements/props/tree/components/tree_spriteframes_yellow.tres" id="23_wtoj6"]
 [ext_resource type="Script" uid="uid://edcifob4jc4s" path="res://scenes/game_logic/talk_behavior.gd" id="24_tsnue"]
@@ -398,24 +398,24 @@ y_sort_enabled = true
 [node name="House_2" parent="OnTheGround/StartingIsland" unique_id=132243375 instance=ExtResource("11_5y4tu")]
 position = Vector2(353, 2635)
 
-[node name="Townie" parent="OnTheGround/StartingIsland" unique_id=202712988 instance=ExtResource("23_kfcfu")]
+[node name="Threadling" parent="OnTheGround/StartingIsland" unique_id=202712988 instance=ExtResource("23_kfcfu")]
 position = Vector2(298, 2715)
 character_seed = 1006531516
 
-[node name="InteractArea" type="Area2D" parent="OnTheGround/StartingIsland/Townie" unique_id=1515853328]
+[node name="InteractArea" type="Area2D" parent="OnTheGround/StartingIsland/Threadling" unique_id=1515853328]
 unique_name_in_owner = true
 collision_layer = 32
 collision_mask = 0
 script = ExtResource("26_j6nb3")
 metadata/_custom_type_script = "uid://du8wfijr35r35"
 
-[node name="CollisionShape2D" type="CollisionShape2D" parent="OnTheGround/StartingIsland/Townie/InteractArea" unique_id=1236597835]
+[node name="CollisionShape2D" type="CollisionShape2D" parent="OnTheGround/StartingIsland/Threadling/InteractArea" unique_id=1236597835]
 visible = false
 position = Vector2(0, -23.5)
 shape = SubResource("RectangleShape2D_rrp37")
 debug_color = Color(0.6, 0.545, 0, 0.42)
 
-[node name="TalkBehavior" type="Node" parent="OnTheGround/StartingIsland/Townie" unique_id=526014934 node_paths=PackedStringArray("interact_area")]
+[node name="TalkBehavior" type="Node" parent="OnTheGround/StartingIsland/Threadling" unique_id=526014934 node_paths=PackedStringArray("interact_area")]
 script = ExtResource("24_tsnue")
 dialogue = ExtResource("22_tsnue")
 interact_area = NodePath("../InteractArea")
@@ -1395,5 +1395,5 @@ libraries/ = SubResource("AnimationLibrary_60ayx")
 
 [connection signal="body_entered" from="EnemyTrigger" to="OnTheGround/VoidSpreadingEnemy" method="start" flags=6]
 [connection signal="body_entered" from="GoalReachedTrigger" to="OnTheGround/VoidSpreadingEnemy" method="defeat" flags=6 unbinds=1]
-[connection signal="interaction_ended" from="OnTheGround/StartingIsland/Townie/InteractArea" to="OnTheGround/StartingIsland/Townie" method="_on_interact_area_interaction_ended"]
-[connection signal="interaction_started" from="OnTheGround/StartingIsland/Townie/InteractArea" to="OnTheGround/StartingIsland/Townie" method="_on_interact_area_interaction_started"]
+[connection signal="interaction_ended" from="OnTheGround/StartingIsland/Threadling/InteractArea" to="OnTheGround/StartingIsland/Threadling" method="_on_interact_area_interaction_ended"]
+[connection signal="interaction_started" from="OnTheGround/StartingIsland/Threadling/InteractArea" to="OnTheGround/StartingIsland/Threadling" method="_on_interact_area_interaction_started"]

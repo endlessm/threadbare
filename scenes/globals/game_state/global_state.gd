@@ -82,7 +82,7 @@ func set_quest_completed_state(quest: Quest, is_completed: bool) -> void:
 			emit_changed()
 
 
-## Obtain the help from a townie, for using it later in the game.
+## Obtain the help from a threadling, for using it later in the game.
 func obtain_help(new_helper_type: InventoryItem.ItemType, new_character_seed: int) -> void:
 	helper = HelperCharacterState.new()
 	helper.helper_type = new_helper_type

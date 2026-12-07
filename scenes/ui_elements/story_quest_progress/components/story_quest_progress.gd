@@ -4,7 +4,7 @@ class_name StoryQuestProgress
 extends PanelContainer
 
 const ITEM_SLOT: PackedScene = preload("uid://1mjm4atk2j6e")
-const TOWNIE = preload("uid://dgrrudegturnw")
+const THREADLING = preload("uid://dgrrudegturnw")
 
 @export var player: CharacterBody2D
 @export var sokoban_ruleset: RuleEngine
@@ -63,7 +63,7 @@ func _on_helper_state_changed() -> void:
 	var has_helper := GameState.global.helper != null
 	helper_container.visible = has_helper
 	if has_helper:
-		var helper_character: CharacterRandomizer = TOWNIE.instantiate()
+		var helper_character: CharacterRandomizer = THREADLING.instantiate()
 		add_child(helper_character)
 		helper_character.character_seed = GameState.global.helper.character_seed
 		helper_character.apply_character_randomizations()

@@ -45,7 +45,7 @@
 [ext_resource type="Resource" uid="uid://crsabyoqr7jo5" path="res://scenes/dev/components/dev_archipelago_intro_islander.dialogue" id="32_2k3nx"]
 [ext_resource type="SpriteFrames" uid="uid://br4k784ht8hh0" path="res://scenes/game_elements/props/decoration/bush/components/bush_spriteframes_yellow_large.tres" id="32_c5osl"]
 [ext_resource type="SpriteFrames" uid="uid://bj1ic15slii3s" path="res://assets/first_party/wildlife/starfish_projectile/starfish_projectile_spriteframes.tres" id="33_vcjda"]
-[ext_resource type="PackedScene" uid="uid://dgrrudegturnw" path="res://scenes/game_elements/characters/npcs/townie.tscn" id="37_4vl6q"]
+[ext_resource type="PackedScene" uid="uid://dgrrudegturnw" path="res://scenes/game_elements/characters/npcs/threadling.tscn" id="37_4vl6q"]
 [ext_resource type="SpriteFrames" uid="uid://k4jucjwkxxhc" path="res://scenes/game_elements/props/decoration/bush/components/bush_spriteframes_purple_small.tres" id="38_3pnmx"]
 [ext_resource type="Script" uid="uid://edcifob4jc4s" path="res://scenes/game_logic/talk_behavior.gd" id="38_7hftp"]
 [ext_resource type="Script" uid="uid://du8wfijr35r35" path="res://scenes/game_elements/props/interact_area/interact_area.gd" id="39_rjphr"]
@@ -906,12 +906,12 @@ walking_path = NodePath("../../Path2D")
 character = NodePath("..")
 metadata/_custom_type_script = "uid://id28maao3vdy"
 
-[node name="Townie" parent="OnTheGround/Node2D/SheepChase" unique_id=122374363 instance=ExtResource("37_4vl6q")]
+[node name="Threadling" parent="OnTheGround/Node2D/SheepChase" unique_id=122374363 instance=ExtResource("37_4vl6q")]
 position = Vector2(1922, -187)
 motion_mode = 1
 character_seed = 1734990661
 
-[node name="TowniePathWalkBehavior" type="Node2D" parent="OnTheGround/Node2D/SheepChase/Townie" unique_id=1160455745 node_paths=PackedStringArray("walking_path", "character")]
+[node name="ThreadlingPathWalkBehavior" type="Node2D" parent="OnTheGround/Node2D/SheepChase/Threadling" unique_id=1160455745 node_paths=PackedStringArray("walking_path", "character")]
 unique_name_in_owner = true
 script = ExtResource("47_uerno")
 speeds = SubResource("Resource_m30mx")
@@ -919,25 +919,25 @@ walking_path = NodePath("../../Path2D")
 character = NodePath("..")
 metadata/_custom_type_script = "uid://id28maao3vdy"
 
-[node name="InteractArea" type="Area2D" parent="OnTheGround/Node2D/SheepChase/Townie" unique_id=1112628569]
+[node name="InteractArea" type="Area2D" parent="OnTheGround/Node2D/SheepChase/Threadling" unique_id=1112628569]
 collision_layer = 32
 collision_mask = 0
 script = ExtResource("39_rjphr")
 action_text = "Annoy"
 metadata/_custom_type_script = "uid://du8wfijr35r35"
 
-[node name="CollisionShape2D" type="CollisionShape2D" parent="OnTheGround/Node2D/SheepChase/Townie/InteractArea" unique_id=1906089914]
+[node name="CollisionShape2D" type="CollisionShape2D" parent="OnTheGround/Node2D/SheepChase/Threadling/InteractArea" unique_id=1906089914]
 visible = false
 position = Vector2(5, -28)
 shape = SubResource("RectangleShape2D_sfy7j")
 debug_color = Color(0.6, 0.545, 0, 0.42)
 
-[node name="AudioStreamPlayer2D" type="AudioStreamPlayer2D" parent="OnTheGround/Node2D/SheepChase/Townie" unique_id=917036142]
+[node name="AudioStreamPlayer2D" type="AudioStreamPlayer2D" parent="OnTheGround/Node2D/SheepChase/Threadling" unique_id=917036142]
 stream = SubResource("AudioStreamRandomizer_pchcg")
 pitch_scale = 0.8
 bus = &"SFX"
 
-[node name="PetInteraction" type="Node" parent="OnTheGround/Node2D/SheepChase/Townie" unique_id=1237483956 node_paths=PackedStringArray("interact_area", "sound_effect_player")]
+[node name="PetInteraction" type="Node" parent="OnTheGround/Node2D/SheepChase/Threadling" unique_id=1237483956 node_paths=PackedStringArray("interact_area", "sound_effect_player")]
 script = ExtResource("53_a3fwm")
 interact_area = NodePath("../InteractArea")
 sound_effect_player = NodePath("../AudioStreamPlayer2D")

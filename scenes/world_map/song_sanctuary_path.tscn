@@ -20,7 +20,7 @@
 [ext_resource type="PackedScene" uid="uid://iu2q66clupc6" path="res://scenes/game_elements/characters/player/player.tscn" id="10_8vkdv"]
 [ext_resource type="PackedScene" uid="uid://b31v66516y4lg" path="res://scenes/game_elements/props/buildings/house/ruined_house.tscn" id="10_70n28"]
 [ext_resource type="SpriteFrames" uid="uid://dtoylirwywk0j" path="res://scenes/game_elements/characters/components/sprite_frames/storyweaver_blue.tres" id="11_ibyt1"]
-[ext_resource type="PackedScene" uid="uid://dgrrudegturnw" path="res://scenes/game_elements/characters/npcs/townie.tscn" id="12_xih3i"]
+[ext_resource type="PackedScene" uid="uid://dgrrudegturnw" path="res://scenes/game_elements/characters/npcs/threadling.tscn" id="12_xih3i"]
 [ext_resource type="Texture2D" uid="uid://ol20om7xc1o7" path="res://scenes/game_elements/props/buildings/house/components/House_Wool_Red_Stage1.png" id="13_m5r1s"]
 [ext_resource type="Script" uid="uid://edcifob4jc4s" path="res://scenes/game_logic/talk_behavior.gd" id="13_ubsr8"]
 [ext_resource type="Resource" uid="uid://dy14woa33pg8m" path="res://scenes/world_map/components/song_sanctuary_path.dialogue" id="14_rk4u1"]
@@ -243,7 +243,7 @@ texture = ExtResource("7_70n28")
 position = Vector2(860, 341)
 texture = ExtResource("8_m5r1s")
 
-[node name="TownieHouse" parent="OnTheGround/Houses" unique_id=316359980 instance=ExtResource("5_eufof")]
+[node name="ThreadlingHouse" parent="OnTheGround/Houses" unique_id=316359980 instance=ExtResource("5_eufof")]
 position = Vector2(348, 844)
 texture = ExtResource("13_m5r1s")
 
@@ -269,29 +269,29 @@ limit_right = 2100
 limit_bottom = 2000
 metadata/_custom_type_script = "uid://bhexx6mj1xv3q"
 
-[node name="Townie" parent="OnTheGround" unique_id=1098678013 instance=ExtResource("12_xih3i")]
+[node name="Threadling" parent="OnTheGround" unique_id=1098678013 instance=ExtResource("12_xih3i")]
 position = Vector2(529, 876)
 character_seed = 2682248531
 
-[node name="TalkBehavior" type="Node" parent="OnTheGround/Townie" unique_id=1235506984 node_paths=PackedStringArray("interact_area")]
+[node name="TalkBehavior" type="Node" parent="OnTheGround/Threadling" unique_id=1235506984 node_paths=PackedStringArray("interact_area")]
 script = ExtResource("13_ubsr8")
 dialogue = ExtResource("14_rk4u1")
 interact_area = NodePath("../InteractArea")
 metadata/_custom_type_script = "uid://edcifob4jc4s"
 
-[node name="InteractArea" type="Area2D" parent="OnTheGround/Townie" unique_id=957530007]
+[node name="InteractArea" type="Area2D" parent="OnTheGround/Threadling" unique_id=957530007]
 collision_layer = 32
 collision_mask = 0
 script = ExtResource("15_ftxxi")
 action_text = "Talk to Bridgette"
 metadata/_custom_type_script = "uid://du8wfijr35r35"
 
-[node name="CollisionShape2D" type="CollisionShape2D" parent="OnTheGround/Townie/InteractArea" unique_id=1636031978]
+[node name="CollisionShape2D" type="CollisionShape2D" parent="OnTheGround/Threadling/InteractArea" unique_id=1636031978]
 position = Vector2(0, -23.5)
 shape = SubResource("RectangleShape2D_fgnem")
 debug_color = Color(0.6, 0.545, 0, 0.42)
 
-[node name="PointLight2D" type="PointLight2D" parent="OnTheGround/Townie" unique_id=296062278 groups=["night-lights"]]
+[node name="PointLight2D" type="PointLight2D" parent="OnTheGround/Threadling" unique_id=296062278 groups=["night-lights"]]
 visible = false
 visibility_layer = 2
 scale = Vector2(4, 3)
@@ -299,7 +299,7 @@ enabled = false
 energy = 0.5
 texture = ExtResource("20_70n28")
 
-[node name="ArtificialLightBehavior" type="Node" parent="OnTheGround/Townie/PointLight2D" unique_id=732402764 node_paths=PackedStringArray("light")]
+[node name="ArtificialLightBehavior" type="Node" parent="OnTheGround/Threadling/PointLight2D" unique_id=732402764 node_paths=PackedStringArray("light")]
 editor_description = "There is no random delay applied here, because we want the area around the player to be illuminated as soon as it becomes dark."
 script = ExtResource("21_m5r1s")
 light = NodePath("..")

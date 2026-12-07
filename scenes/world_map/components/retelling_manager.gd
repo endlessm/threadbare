@@ -7,17 +7,17 @@ extends Node2D
 ##
 ## Manage the retelling at the Eternal Loom.
 ##
-## Coordinate an array of townies to join the StoryWeaver at the Eternal Loom
+## Coordinate an array of threadlings to join the StoryWeaver at the Eternal Loom
 ## for listening the retelling.
-## Call [method RetellingTownie.go_to_the_loom] on each townie so they join.
-## Call [method EternalLoom.show_retelling_dialogue] when all townies have joined.
-## May call [method RetellingTownie.become_helper] on one townie (at random).
-## Call [method RetellingTownie.leave_the_loom] on each townie so they leave.
+## Call [method RetellingThreadling.go_to_the_loom] on each threadling so they join.
+## Call [method EternalLoom.show_retelling_dialogue] when all threadlings have joined.
+## May call [method RetellingThreadling.become_helper] on one threadling (at random).
+## Call [method RetellingThreadling.leave_the_loom] on each threadling so they leave.
 
-## The array of retelling townies in Fray's End.
-@export var townies: Array[RetellingTownie] = []
+## The array of retelling threadlings in Fray's End.
+@export var threadlings: Array[RetellingThreadling] = []
 
-var _waiting_for_townies: Array[RetellingTownie] = []
+var _waiting_for_threadlings: Array[RetellingThreadling] = []
 
 ## The Eternal Loom, for listening to signals and calling
 ## [method EternalLoom.show_retelling_dialogue].
@@ -34,47 +34,50 @@ func _ready() -> void:
 
 
 func _on_eternal_loom_retelling_started() -> void:
-	_waiting_for_townies = townies.duplicate()
+	_waiting_for_threadlings = threadlings.duplicate()
 
 	var travel_times: Array[float] = []
 
-	# Prepare each townie and calculate its travel time.
-	for t: RetellingTownie in townies:
+	# Prepare each threadling and calculate its travel time.
+	for t: RetellingThreadling in threadlings:
 		var travel_time: float = t.prepare_walk()
 		travel_times.append(travel_time)
 
-	# The slowest townie determines the target arrival time.
+	# The slowest threadling determines the target arrival time.
 	var target_time: float = float(travel_times.max())
 
-	# Start each townie with a delay so they arrive together.
-	for i in range(townies.size()):
-		var townie: RetellingTownie = townies[i]
+	# Start each threadling with a delay so they arrive together.
+	for i in range(threadlings.size()):
+		var threadling: RetellingThreadling = threadlings[i]
 		var delay: float = target_time - travel_times[i]
 
-		_start_townie_after_delay(townie, delay)
+		_start_threadling_after_delay(threadling, delay)
 
 
-func _start_townie_after_delay(townie: RetellingTownie, delay: float) -> void:
-	townie.loom_reached.connect(_on_loom_reached, CONNECT_ONE_SHOT | CONNECT_APPEND_SOURCE_OBJECT)
+func _start_threadling_after_delay(threadling: RetellingThreadling, delay: float) -> void:
+	threadling.loom_reached.connect(
+		_on_loom_reached,
+		CONNECT_ONE_SHOT | CONNECT_APPEND_SOURCE_OBJECT,
+	)
 
 	if delay > 0.0:
 		await get_tree().create_timer(delay).timeout
 
-	townie.go_to_the_loom()
+	threadling.go_to_the_loom()
 
 
-func _on_loom_reached(townie: RetellingTownie) -> void:
-	_waiting_for_townies.erase(townie)
+func _on_loom_reached(threadling: RetellingThreadling) -> void:
+	_waiting_for_threadlings.erase(threadling)
 
-	if _waiting_for_townies.size() == 0:
+	if _waiting_for_threadlings.size() == 0:
 		eternal_loom.show_retelling_dialogue()
 
 
 func _on_eternal_loom_retelling_finished() -> void:
-	for t: RetellingTownie in townies:
+	for t: RetellingThreadling in threadlings:
 		t.leave_the_loom()
 
 
 func _on_eternal_loom_give_retelling_upgrade(type: InventoryItem.ItemType) -> void:
-	var t: RetellingTownie = townies.pick_random()
+	var t: RetellingThreadling = threadlings.pick_random()
 	t.become_helper(type)

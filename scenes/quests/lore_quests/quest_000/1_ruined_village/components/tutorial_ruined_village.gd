@@ -7,7 +7,7 @@ extends Node2D
 @onready var bridge_blocker: StaticBody2D = %BridgeBlocker
 
 
-func start_townie_walking() -> void:
+func start_threadling_walking() -> void:
 	# Allow the player to cross the bridge
 	bridge_blocker.collision_layer = 0
 
