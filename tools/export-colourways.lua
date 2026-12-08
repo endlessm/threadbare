@@ -45,7 +45,7 @@ Folder). Aseprite asks for permission to read the palette files.
 
 local ENEMY_COLOURWAYS = { "Blue", "Green", "Yellow", "Red", "Purple", "Grey" }
 local INKDRINKERS_PALETTE = "assets/first_party/palettes/inkdrinkers.gpl"
-local STORYVORE_SOURCE = "scenes/game_elements/characters/enemies/guard/components/Storyvores.aseprite"
+local STORYVORE_SOURCE = "scenes/game_elements/characters/enemies/guard/components/Storyvore.aseprite"
 local STORYVORE_KEYS = { Main = "#637451", Shade = "#4B5C48", Light = "#85925C" }
 
 local SOURCES = {
