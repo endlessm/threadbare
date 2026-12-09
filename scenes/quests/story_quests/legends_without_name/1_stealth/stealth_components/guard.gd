@@ -119,7 +119,7 @@ func _get_configuration_warnings() -> PackedStringArray:
 	if not sprite_frames:
 		warnings.push_back("sprite_frames must be set.")
 
-	for required_animation: StringName in [&"alerted", &"idle", &"walk"]:
+	for required_animation: StringName in [&"attack", &"idle", &"walk"]:
 		if sprite_frames and not sprite_frames.has_animation(required_animation):
 			warnings.push_back(
 				"sprite_frames is missing the following animation: %s" % required_animation
