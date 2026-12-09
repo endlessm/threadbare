@@ -164,8 +164,27 @@ func _set_sprite_frames(new_sprite_frames: SpriteFrames) -> void:
 		return
 	if new_sprite_frames == null:
 		new_sprite_frames = DEFAULT_SPRITE_FRAME
+	if not Engine.is_editor_hint():
+		_add_attack_once_fallback(new_sprite_frames)
 	animated_sprite_2d.sprite_frames = new_sprite_frames
 	update_configuration_warnings()
+
+
+## The "attack" AnimationPlayer animation plays the "attack once" sprite animation.
+## Older [SpriteFrames] don't have it, and their "attack" animation is
+## the equivalent, so add "attack once" as a copy of it.
+static func _add_attack_once_fallback(frames: SpriteFrames) -> void:
+	if frames.has_animation(&"attack once") or not frames.has_animation(&"attack"):
+		return
+	frames.add_animation(&"attack once")
+	frames.set_animation_speed(&"attack once", frames.get_animation_speed(&"attack"))
+	frames.set_animation_loop(&"attack once", false)
+	for i in frames.get_frame_count(&"attack"):
+		frames.add_frame(
+			&"attack once",
+			frames.get_frame_texture(&"attack", i),
+			frames.get_frame_duration(&"attack", i),
+		)
 
 
 func _get_configuration_warnings() -> PackedStringArray:
@@ -247,7 +266,7 @@ func _process(_delta: float) -> void:
 		State.ATTACKING, State.DEFEATED:
 			return
 		State.IDLE:
-			if animated_sprite_2d.animation not in [&"attack anticipation", &"attack"]:
+			if animated_sprite_2d.animation not in [&"attack anticipation", &"attack once"]:
 				animation_player.play("idle")
 			return
 		State.WALKING:

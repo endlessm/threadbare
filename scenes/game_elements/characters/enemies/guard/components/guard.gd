@@ -124,7 +124,7 @@ func _get_configuration_warnings() -> PackedStringArray:
 	if not sprite_frames:
 		warnings.push_back("sprite_frames must be set.")
 
-	for required_animation: StringName in [&"alerted", &"idle", &"walk"]:
+	for required_animation: StringName in [&"attack", &"idle", &"walk"]:
 		if sprite_frames and not sprite_frames.has_animation(required_animation):
 			warnings.push_back(
 				"sprite_frames is missing the following animation: %s" % required_animation
@@ -284,6 +284,11 @@ func _set_state(new_state: State) -> void:
 			character_animation_player_behavior.process_mode = Node.PROCESS_MODE_DISABLED
 			if not _alert_sound.playing:
 				_alert_sound.play()
+			var alerted_sprite_animation := _get_alerted_sprite_animation(
+				animated_sprite_2d.sprite_frames
+			)
+			if alerted_sprite_animation:
+				animated_sprite_2d.animation = alerted_sprite_animation
 			animation_player.play(&"alerted")
 			player_awareness.ratio = 1.0
 			player_awareness.tint_progress = Color.RED
@@ -291,6 +296,18 @@ func _set_state(new_state: State) -> void:
 		State.INVESTIGATING:
 			guard_movement.start_moving_now()
 			breadcrumbs.push_back(global_position)
+
+
+## Return the animation of [param frames] to play when the guard is alerted: attack, as the
+## other enemies. Older StoryQuests named it alerted, which still plays, with a warning in
+## the editor. Return an empty name if it has neither.
+static func _get_alerted_sprite_animation(frames: SpriteFrames) -> StringName:
+	if not frames:
+		return &""
+	for candidate: StringName in [&"attack", &"alerted"]:
+		if frames.has_animation(candidate):
+			return candidate
+	return &""
 
 
 ## Pass a property name as a parameter and it shows its name and its value
