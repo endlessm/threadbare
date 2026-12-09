@@ -90,7 +90,7 @@ local SOURCES = {
       file_name = "storyvoretorch_{tag}_{colourway}.png",
    },
    {
-      source = "scenes/game_elements/characters/enemies/mothsache/components/MemoryMoth.aseprite",
+      source = "scenes/game_elements/characters/enemies/memorymoth/components/MemoryMoth.aseprite",
       palettes = { INKDRINKERS_PALETTE, "assets/first_party/palettes/memorymoths.gpl" },
       keys = {
          Main = "#E7872A",
