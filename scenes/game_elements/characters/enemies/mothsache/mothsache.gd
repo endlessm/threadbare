@@ -257,10 +257,6 @@ func _set_state(new_state: State) -> void:
 			awareness_bar.tint_progress = Color.WHITE
 			_reached_max_speed = false
 
-			if char_sprite_behavior:
-				char_sprite_behavior.play_animations = false
-			animated_sprite.play("attack_anticipation")
-
 		State.ALERTED:
 			if not _alert_sound.playing:
 				_alert_sound.play()
@@ -273,7 +269,7 @@ func _set_state(new_state: State) -> void:
 
 			if char_sprite_behavior:
 				char_sprite_behavior.play_animations = false
-			animated_sprite.play("attack_anticipation")
+			animated_sprite.play("attack")
 
 			if is_instance_valid(_player):
 				if _can_burst:
@@ -347,7 +343,7 @@ func _on_attack_radius_body_entered(body: Node2D) -> void:
 ## Called when the attack animation finishes.
 ## Returns to ALERTED state to resume chasing the player.
 func _on_animated_sprite_animation_finished() -> void:
-	if state == State.ATTACKING and animated_sprite.animation == "attack":
+	if state == State.ATTACKING and animated_sprite.animation == "attack once":
 		state = State.ALERTED
 
 
