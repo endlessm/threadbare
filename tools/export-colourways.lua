@@ -110,6 +110,21 @@ local SOURCES = {
       tags = { "Idle", "Walk", "Attack", "Defeated" },
       file_name = "memorymoth_{tag}_{colourway}.png",
    },
+   {
+      source = "assets/first_party/collectibles/spools.aseprite",
+      palettes = { "assets/first_party/palettes/core_threads.gpl" },
+      keys = {
+         Highlight = "#FFEC8E",
+         Light = "#FFD815",
+         ["Body-Light"] = "#FFC714",
+         Body = "#E8B50D",
+         Dark = "#7C6003",
+         Deep = "#604901",
+      },
+      colourways = { "Imagination", "Memory", "Spirit" },
+      tags = { "Spool" },
+      file_name = "{colourway}.png",
+   },
 }
 
 local function fail(message)
