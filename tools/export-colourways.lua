@@ -17,8 +17,6 @@ Each source is listed in SOURCES below, with:
 - palettes: the .gpl palettes with the colourways. Their entries are
   looked up together, in order.
 - keys: the key color of each role, as drawn in the source file.
-- fixed: optional, key colors replaced by the same palette entry in
-  every colourway, by entry name. For example the eye yellows.
 - contrast: optional, a second set of roles that take the colors of
   another colourway. It has the key color of each role in keys, and
   in colourways the other colourway for each exported one. For
@@ -155,11 +153,6 @@ local SOURCES = {
          Fur = "#D4A993",
          ["Fur-Shade"] = "#B87F7F",
          ["Fur-Light"] = "#E6BE9E",
-      },
-      fixed = {
-         ["#E4BB6B"] = "Eye-Yellow",
-         ["#D9A266"] = "Eye-Yellow-Shade",
-         ["#D9A066"] = "Eye-Yellow-Shade",
       },
       colourways = ENEMY_COLOURWAYS,
       original = "Original",
@@ -419,9 +412,6 @@ local function colourway_maps(entry, palette_colors)
       local map = {}
       for role, key in pairs(entry.keys) do
          map[pixel_from_hex(key)] = lookup(colourway .. "-" .. role)
-      end
-      for key, entry_name in pairs(entry.fixed or {}) do
-         map[pixel_from_hex(key)] = lookup(entry_name)
       end
       if entry.contrast then
          local other = entry.contrast.colourways[colourway]
