@@ -9,6 +9,14 @@ var _sprites: Array[AnimatedSprite2D]
 @onready var animation_option_button: OptionButton = %AnimationOptionButton
 
 
+func _enter_tree() -> void:
+	MouseManager.hold()
+
+
+func _exit_tree() -> void:
+	MouseManager.release()
+
+
 func _ready() -> void:
 	var animation_names: Array[String]
 	for node in find_children("*", "AnimatedSprite2D", true, false):
