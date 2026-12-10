@@ -17,8 +17,6 @@ Each source is listed in SOURCES below, with:
 - palettes: the .gpl palettes with the colourways. Their entries are
   looked up together, in order.
 - keys: the key color of each role, as drawn in the source file.
-- fixed: optional, key colors replaced by the same palette entry in
-  every colourway, by entry name. For example the eye yellows.
 - contrast: optional, a second set of roles that take the colors of
   another colourway. It has the key color of each role in keys, and
   in colourways the other colourway for each exported one. For
@@ -62,7 +60,11 @@ Folder). Aseprite asks for permission to read the palette files.
 ]]
 
 local ENEMY_COLOURWAYS = { "Blue", "Green", "Yellow", "Red", "Purple", "Grey" }
-local ENEMIES_PALETTE = "assets/first_party/palettes/enemies.gpl"
+local LOOM_PALETTE = "assets/first_party/palettes/loom.gpl"
+-- The buildings come in the five colourways of the Eternal Loom, drawn
+-- with the blue one as key colors.
+local BUILDING_COLOURWAYS = { "Blue", "Yellow", "Red", "Purple", "Green" }
+local BUILDING_KEYS = { Main = "#3691A6", Shade = "#386889", Light = "#5FC0BF" }
 local STORYVORE_SOURCE = "scenes/game_elements/characters/enemies/guard/components/Storyvore.aseprite"
 local STORYVORE_KEYS = { Main = "#637451", Shade = "#4B5C48", Light = "#85925C" }
 local ANIMAL_COLOURWAYS = {
@@ -103,7 +105,7 @@ local KNITWITCH_YARN = {
 local SOURCES = {
    {
       source = "scenes/game_elements/characters/enemies/throwing_enemy/components/InkDrinker.aseprite",
-      palettes = { ENEMIES_PALETTE },
+      palettes = { LOOM_PALETTE },
       keys = { Main = "#A07476", Shade = "#744C56", Light = "#C1A597" },
       colourways = ENEMY_COLOURWAYS,
       tags = { "Idle", "Walk", "Attack", "Defeated" },
@@ -111,7 +113,7 @@ local SOURCES = {
    },
    {
       source = STORYVORE_SOURCE,
-      palettes = { ENEMIES_PALETTE },
+      palettes = { LOOM_PALETTE },
       keys = STORYVORE_KEYS,
       colourways = ENEMY_COLOURWAYS,
       tags = { "Idle", "Walk", "Attack" },
@@ -127,7 +129,7 @@ local SOURCES = {
    },
    {
       source = STORYVORE_SOURCE,
-      palettes = { ENEMIES_PALETTE },
+      palettes = { LOOM_PALETTE },
       keys = STORYVORE_KEYS,
       colourways = ENEMY_COLOURWAYS,
       tags = { "Idle", "Walk", "Attack" },
@@ -143,7 +145,7 @@ local SOURCES = {
    },
    {
       source = "scenes/game_elements/characters/enemies/memorymoth/components/MemoryMoth.aseprite",
-      palettes = { ENEMIES_PALETTE, "assets/first_party/palettes/memorymoths.gpl" },
+      palettes = { LOOM_PALETTE, "assets/first_party/palettes/memorymoths.gpl" },
       keys = {
          Main = "#E7872A",
          Shade = "#D55827",
@@ -151,11 +153,6 @@ local SOURCES = {
          Fur = "#D4A993",
          ["Fur-Shade"] = "#B87F7F",
          ["Fur-Light"] = "#E6BE9E",
-      },
-      fixed = {
-         ["#E4BB6B"] = "Eye-Yellow",
-         ["#D9A266"] = "Eye-Yellow-Shade",
-         ["#D9A066"] = "Eye-Yellow-Shade",
       },
       colourways = ENEMY_COLOURWAYS,
       original = "Original",
@@ -250,6 +247,56 @@ local SOURCES = {
       crop = { 64, 64, 128, 128 },
       columns = 8,
       file_name = "wonderwing_{tag}_{colourway}.png",
+   },
+   {
+      source = "scenes/game_elements/props/buildings/house/components/PatchworkHouse.aseprite",
+      palettes = { LOOM_PALETTE },
+      keys = BUILDING_KEYS,
+      colourways = BUILDING_COLOURWAYS,
+      tags = { "Whole 1", "Whole 2", "Whole 3", "Whole 4", "Damaged", "Ruined" },
+      file_name = "patchwork_house_{tag}_{colourway}.png",
+   },
+   {
+      source = "scenes/game_elements/props/buildings/house/components/WoolHouse.aseprite",
+      palettes = { LOOM_PALETTE },
+      keys = BUILDING_KEYS,
+      colourways = BUILDING_COLOURWAYS,
+      tags = { "Whole 1", "Whole 2", "Whole 3", "Damaged", "Ruined" },
+      file_name = "wool_house_{tag}_{colourway}.png",
+   },
+   {
+      source = "scenes/game_elements/props/buildings/inkkeep/components/InkKeep.aseprite",
+      palettes = { LOOM_PALETTE },
+      keys = BUILDING_KEYS,
+      colourways = BUILDING_COLOURWAYS,
+      tags = { "InkKeep" },
+      file_name = "inkkeep_{colourway}.png",
+   },
+   {
+      source = "scenes/game_elements/props/buildings/tower/components/Tower.aseprite",
+      palettes = { LOOM_PALETTE },
+      keys = BUILDING_KEYS,
+      colourways = BUILDING_COLOURWAYS,
+      tags = { "Tower" },
+      file_name = "tower_{colourway}.png",
+   },
+   {
+      source = "scenes/game_elements/props/buildings/ruined_tower/components/RuinedTower.aseprite",
+      palettes = { LOOM_PALETTE },
+      keys = BUILDING_KEYS,
+      colourways = BUILDING_COLOURWAYS,
+      tags = { "Crumbling", "Collapsed" },
+      file_name = "ruined_tower_{tag}_{colourway}.png",
+   },
+   {
+      source = "scenes/game_elements/props/buildings/sacred_sewing_machine/components/SacredSewingMachine.aseprite",
+      palettes = { LOOM_PALETTE },
+      keys = BUILDING_KEYS,
+      colourways = BUILDING_COLOURWAYS,
+      tags = { "Idle", "Sewing", "Drawer" },
+      -- The 20 idle frames in one row would be wider than 4096 pixels.
+      columns = 10,
+      file_name = "sacred_sewing_machine_{tag}_{colourway}.png",
    },
 }
 
@@ -365,9 +412,6 @@ local function colourway_maps(entry, palette_colors)
       local map = {}
       for role, key in pairs(entry.keys) do
          map[pixel_from_hex(key)] = lookup(colourway .. "-" .. role)
-      end
-      for key, entry_name in pairs(entry.fixed or {}) do
-         map[pixel_from_hex(key)] = lookup(entry_name)
       end
       if entry.contrast then
          local other = entry.contrast.colourways[colourway]
