@@ -19,6 +19,10 @@ Each source is listed in SOURCES below, with:
 - keys: the key color of each role, as drawn in the source file.
 - fixed: optional, key colors replaced by the same palette entry in
   every colourway, by entry name. For example the eye yellows.
+- contrast: optional, a second set of roles that take the colors of
+  another colourway. It has the key color of each role in keys, and
+  in colourways the other colourway for each exported one. For
+  example the yarn of a KnitWitch.
 - colourways: the colourways to export, as named in the palette.
 - original: optional, a colourway name for exporting the key colors
   as drawn, without recoloring. For example "Original".
@@ -56,6 +60,38 @@ local ENEMY_COLOURWAYS = { "Blue", "Green", "Yellow", "Red", "Purple", "Grey" }
 local ENEMIES_PALETTE = "assets/first_party/palettes/enemies.gpl"
 local STORYVORE_SOURCE = "scenes/game_elements/characters/enemies/guard/components/Storyvore.aseprite"
 local STORYVORE_KEYS = { Main = "#637451", Shade = "#4B5C48", Light = "#85925C" }
+local ANIMAL_COLOURWAYS = {
+   "Blue-Pale", "Green-Pale", "Yellow-Pale", "Orange-Pale", "Red-Pale", "Pink-Pale", "Purple-Pale",
+   "Blue-Dark", "Green-Dark", "Yellow-Dark", "Orange-Dark", "Red-Dark", "Pink-Dark", "Purple-Dark",
+   "White", "Grey", "Brown-Pale", "Brown-Dark",
+}
+local ANIMALS_PALETTE = "assets/first_party/palettes/animals.gpl"
+local KNITWITCH_SOURCE = "scenes/game_elements/props/checkpoint/components/KnitWitch.aseprite"
+local KNITWITCH_KEYS = { Main = "#A089BA", Shade = "#695B8C", Light = "#CDA9D0" }
+-- The yarn takes a contrasting colourway from the same tier.
+local KNITWITCH_YARN = {
+   keys = { Main = "#FFEE59", Shade = "#B89462", Light = "#D8C572", ["Yarn-Deep"] = "#5F4D48" },
+   colourways = {
+      ["Blue-Pale"] = "Pink-Pale",
+      ["Green-Pale"] = "Orange-Pale",
+      ["Yellow-Pale"] = "Purple-Pale",
+      ["Orange-Pale"] = "Blue-Pale",
+      ["Red-Pale"] = "Green-Pale",
+      ["Pink-Pale"] = "Blue-Pale",
+      ["Purple-Pale"] = "Yellow-Pale",
+      ["Blue-Dark"] = "Pink-Dark",
+      ["Green-Dark"] = "Orange-Dark",
+      ["Yellow-Dark"] = "Purple-Dark",
+      ["Orange-Dark"] = "Blue-Dark",
+      ["Red-Dark"] = "Green-Dark",
+      ["Pink-Dark"] = "Blue-Dark",
+      ["Purple-Dark"] = "Yellow-Dark",
+      White = "Blue-Dark",
+      Grey = "Yellow-Dark",
+      ["Brown-Pale"] = "Green-Pale",
+      ["Brown-Dark"] = "Green-Dark",
+   },
+}
 
 local SOURCES = {
    {
@@ -133,6 +169,26 @@ local SOURCES = {
       colourways = { "Imagination", "Memory", "Spirit" },
       tags = { "Spool" },
       file_name = "{colourway}.png",
+   },
+   {
+      source = KNITWITCH_SOURCE,
+      palettes = { ANIMALS_PALETTE, "assets/first_party/palettes/knitwitches.gpl" },
+      keys = KNITWITCH_KEYS,
+      contrast = KNITWITCH_YARN,
+      colourways = ANIMAL_COLOURWAYS,
+      tags = { "Idle", "Appear" },
+      layers = { Ball = true, Left = true, Weave = true, Thread = true, Right = true },
+      file_name = "knitwitch_{tag}_{colourway}.png",
+   },
+   {
+      source = KNITWITCH_SOURCE,
+      palettes = { ANIMALS_PALETTE, "assets/first_party/palettes/knitwitches.gpl" },
+      keys = KNITWITCH_KEYS,
+      contrast = KNITWITCH_YARN,
+      colourways = ANIMAL_COLOURWAYS,
+      tags = { "Idle", "Appear" },
+      layers = { Ball = false, Left = false, Weave = false, Thread = false, Right = false },
+      file_name = "knitwitch_noknit_{tag}_{colourway}.png",
    },
 }
 
@@ -251,6 +307,15 @@ local function colourway_maps(entry, palette_colors)
       end
       for key, entry_name in pairs(entry.fixed or {}) do
          map[pixel_from_hex(key)] = lookup(entry_name)
+      end
+      if entry.contrast then
+         local other = entry.contrast.colourways[colourway]
+         if not other then
+            fail(entry.source .. " has no contrast colourway for " .. colourway)
+         end
+         for role, key in pairs(entry.contrast.keys) do
+            map[pixel_from_hex(key)] = lookup(other .. "-" .. role)
+         end
       end
       maps[colourway] = map
    end
