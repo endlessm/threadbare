@@ -263,6 +263,14 @@ local SOURCES = {
       tags = { "Whole 1", "Whole 2", "Whole 3", "Whole 4", "Damaged", "Ruined" },
       file_name = "patchwork_house_{tag}_{colourway}.png",
    },
+   {
+      source = "scenes/game_elements/props/buildings/house/components/WoolHouse.aseprite",
+      palettes = { LOOM_PALETTE },
+      keys = BUILDING_KEYS,
+      colourways = BUILDING_COLOURWAYS,
+      tags = { "Whole 1", "Whole 2", "Whole 3", "Damaged", "Ruined" },
+      file_name = "wool_house_{tag}_{colourway}.png",
+   },
 }
 
 local function fail(message)
