@@ -5,8 +5,8 @@ extends Node2D
 const MIN_DELAY: float = 0.5
 const MAX_DELAY: float = 3
 
-@onready var player_hook: PlayerHook = $TuggingSheep/Sheep/PlayerHook
-@onready var player_hook_2: PlayerHook = $TuggingSheep/Sheep2/PlayerHook2
+@onready var player_hook: PlayerHook = $TuggingSheep/BobbleBleat/PlayerHook
+@onready var player_hook_2: PlayerHook = $TuggingSheep/BobbleBleat2/PlayerHook2
 @onready var hookable_box: AnimatableBody2D = $HookableBox
 @onready var hookable_area: HookableArea = hookable_box.find_child("HookableArea")
 

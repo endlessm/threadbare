@@ -31,6 +31,11 @@ Each source is listed in SOURCES below, with:
   layers keep their visibility in the file. A source can be listed
   more than once, with different layers, to export variants of the
   same character.
+- crop: optional, the rectangle of the canvas to export, as
+  { x, y, width, height }. For example a 128 x 128 corner of a bigger
+  canvas.
+- columns: optional, the number of columns of the sprite sheet. By
+  default the frames are in a single row.
 - file_name: the name of each PNG, written next to the .aseprite file.
   {tag} and {colourway} are replaced by their names in lowercase, with
   underscores instead of spaces and hyphens. Grey is written gray, as
@@ -66,6 +71,8 @@ local ANIMAL_COLOURWAYS = {
    "White", "Grey", "Brown-Pale", "Brown-Dark",
 }
 local ANIMALS_PALETTE = "assets/first_party/palettes/animals.gpl"
+local WONDERWING_SOURCE = "assets/first_party/wildlife/wonderwing/WonderWing.aseprite"
+local WONDERWING_KEYS = { Main = "#D55DA9", Shade = "#77628D", Light = "#F0A2C4" }
 local KNITWITCH_SOURCE = "scenes/game_elements/props/checkpoint/components/KnitWitch.aseprite"
 local KNITWITCH_KEYS = { Main = "#A089BA", Shade = "#695B8C", Light = "#CDA9D0" }
 -- The yarn takes a contrasting colourway from the same tier.
@@ -189,6 +196,60 @@ local SOURCES = {
       tags = { "Idle", "Appear" },
       layers = { Ball = false, Left = false, Weave = false, Thread = false, Right = false },
       file_name = "knitwitch_noknit_{tag}_{colourway}.png",
+   },
+   {
+      source = "assets/first_party/wildlife/bobblebleat/BobbleBleat.aseprite",
+      palettes = { ANIMALS_PALETTE },
+      -- The light wool is drawn with a key color, so it doesn't match
+      -- the white of the eyes.
+      keys = { Main = "#E8D5BA", Shade = "#C9AC9F", Light = "#FAFAFA" },
+      colourways = ANIMAL_COLOURWAYS,
+      tags = { "Idle", "Annoy" },
+      file_name = "bobblebleat_{tag}_{colourway}.png",
+   },
+   {
+      source = "assets/first_party/wildlife/spindlehop/SpindleHop.aseprite",
+      palettes = { ANIMALS_PALETTE },
+      keys = { Main = "#A1C3CE", Shade = "#71889C", Light = "#C3EBE3" },
+      colourways = ANIMAL_COLOURWAYS,
+      tags = { "Idle" },
+      file_name = "spindlehop_{tag}_{colourway}.png",
+   },
+   {
+      source = "assets/first_party/wildlife/capycorn/CapyCorn.aseprite",
+      palettes = { ANIMALS_PALETTE, "assets/first_party/palettes/capycorns.gpl" },
+      keys = { Main = "#B8A17B", Shade = "#8E6C4F", Deep = "#655C54" },
+      colourways = ANIMAL_COLOURWAYS,
+      tags = { "Idle" },
+      file_name = "capycorn_{tag}_{colourway}.png",
+   },
+   {
+      source = WONDERWING_SOURCE,
+      palettes = { ANIMALS_PALETTE },
+      keys = WONDERWING_KEYS,
+      colourways = ANIMAL_COLOURWAYS,
+      tags = { "Air loop" },
+      columns = 11,
+      file_name = "wonderwing_{tag}_{colourway}.png",
+   },
+   {
+      source = WONDERWING_SOURCE,
+      palettes = { ANIMALS_PALETTE },
+      keys = WONDERWING_KEYS,
+      colourways = ANIMAL_COLOURWAYS,
+      tags = { "Flower loop 1" },
+      crop = { 64, 64, 128, 128 },
+      file_name = "wonderwing_{tag}_{colourway}.png",
+   },
+   {
+      source = WONDERWING_SOURCE,
+      palettes = { ANIMALS_PALETTE },
+      keys = WONDERWING_KEYS,
+      colourways = ANIMAL_COLOURWAYS,
+      tags = { "Flower loop 2" },
+      crop = { 64, 64, 128, 128 },
+      columns = 8,
+      file_name = "wonderwing_{tag}_{colourway}.png",
    },
 }
 
@@ -434,10 +495,14 @@ local function merge_repeated_frames(target_sprite, tag_names)
 end
 
 -- The region of each frame in the sprite sheet, as { x, y, width, height }.
-local function sheet_regions(frame_count, width, height)
+local function sheet_regions(frame_count, width, height, columns)
    local regions = {}
    for index = 0, frame_count - 1 do
-      table.insert(regions, { index * width, 0, width, height })
+      local column, row = index, 0
+      if columns then
+         column, row = index % columns, index // columns
+      end
+      table.insert(regions, { column * width, row * height, width, height })
    end
    return regions
 end
@@ -485,12 +550,25 @@ end
 -- Replace the colors of every cel of the copy, starting from the original
 -- images, so that each colourway is made from the key colors.
 local function recolor(originals, map)
+   local rgba = app.pixelColor.rgba
+   local red, green, blue, alpha = app.pixelColor.rgbaR, app.pixelColor.rgbaG, app.pixelColor.rgbaB, app.pixelColor.rgbaA
    for cel, original in pairs(originals) do
       local recolored = original:clone()
       for pixel in recolored:pixels() do
-         local target = map[pixel()]
+         local value = pixel()
+         local target = map[value]
          if target then
             pixel(target)
+         else
+            -- Semi-transparent pixels of a key color take the color of its
+            -- role, and keep their alpha.
+            local a = alpha(value)
+            if a > 0 and a < 255 then
+               target = map[rgba(red(value), green(value), blue(value), 255)]
+               if target then
+                  pixel(rgba(red(target), green(target), blue(target), a))
+               end
+            end
          end
       end
       cel.image = recolored
@@ -515,6 +593,9 @@ local function export_entry(source_sprite, entry, root, data_file_name, sheets)
    local directory = app.fs.filePath(source_sprite.filename)
 
    local copy = Sprite(source_sprite)
+   if entry.crop then
+      copy:crop(table.unpack(entry.crop))
+   end
    for layer_name, is_visible in pairs(entry.layers or {}) do
       find_layer(copy.layers, layer_name).isVisible = is_visible
    end
@@ -538,7 +619,7 @@ local function export_entry(source_sprite, entry, root, data_file_name, sheets)
    local sheet_by_tag = {}
    for _, tag_name in ipairs(entry.tags) do
       local tag_durations = durations[tag_name]
-      local regions = sheet_regions(#tag_durations, copy.width, copy.height)
+      local regions = sheet_regions(#tag_durations, copy.width, copy.height, entry.columns)
       local frames = {}
       for index, duration in ipairs(tag_durations) do
          table.insert(frames, { region = regions[index], duration = duration })
@@ -558,7 +639,8 @@ local function export_entry(source_sprite, entry, root, data_file_name, sheets)
             ui=false,
             recent=false,
             askOverwrite=false,
-            type=SpriteSheetType.HORIZONTAL,
+            type=entry.columns and SpriteSheetType.ROWS or SpriteSheetType.HORIZONTAL,
+            columns=entry.columns or 0,
             textureFilename=app.fs.joinPath(directory, file_name),
             dataFilename=data_file_name,
             tag=tag_name,
