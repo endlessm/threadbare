@@ -279,6 +279,14 @@ local SOURCES = {
       tags = { "InkKeep" },
       file_name = "inkkeep_{colourway}.png",
    },
+   {
+      source = "scenes/game_elements/props/buildings/tower/components/Tower.aseprite",
+      palettes = { LOOM_PALETTE },
+      keys = BUILDING_KEYS,
+      colourways = BUILDING_COLOURWAYS,
+      tags = { "Tower" },
+      file_name = "tower_{colourway}.png",
+   },
 }
 
 local function fail(message)
