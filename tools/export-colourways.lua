@@ -287,6 +287,14 @@ local SOURCES = {
       tags = { "Tower" },
       file_name = "tower_{colourway}.png",
    },
+   {
+      source = "scenes/game_elements/props/buildings/ruined_tower/components/RuinedTower.aseprite",
+      palettes = { LOOM_PALETTE },
+      keys = BUILDING_KEYS,
+      colourways = BUILDING_COLOURWAYS,
+      tags = { "Crumbling", "Collapsed" },
+      file_name = "ruined_tower_{tag}_{colourway}.png",
+   },
 }
 
 local function fail(message)
