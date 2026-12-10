@@ -32,6 +32,15 @@ Each source is listed in SOURCES below, with:
   underscores instead of spaces and hyphens. Grey is written gray, as
   in the existing file names.
 
+A frame that is the same as the previous one is exported once. In the
+source file, link the cels of the frames that repeat: a frame is the
+same as the previous one when the cel of every shown layer is linked to
+the cel before it, or both are empty. The frames of each sheet, with
+their region and how many frames each one lasts, are written to
+<name>.sheets.json next to the .aseprite file, with the PNG files of
+each sheet. Run tools/update_sprite_frames.gd in the Godot editor
+afterwards, to update the SpriteFrames that use the PNGs.
+
 Existing PNGs are overwritten. Run it from the root of the repository,
 for example:
 
@@ -279,6 +288,135 @@ local function find_layer(layers, layer_name)
    end
 end
 
+-- Whether the layer is shown, with all the groups that it is in.
+local function is_shown(layer, target_sprite)
+   while layer ~= target_sprite do
+      if not layer.isVisible then
+         return false
+      end
+      layer = layer.parent
+   end
+   return true
+end
+
+-- The shown image layers of the sprite, also inside groups.
+local function shown_image_layers(target_sprite)
+   local found = {}
+   local function add(layers)
+      for _, layer in ipairs(layers) do
+         if layer.isGroup then
+            add(layer.layers)
+         elseif layer.isImage and is_shown(layer, target_sprite) then
+            table.insert(found, layer)
+         end
+      end
+   end
+   add(target_sprite.layers)
+   return found
+end
+
+-- Whether the frame is the same as the previous one: the cels of every shown
+-- layer are linked, or both empty.
+local function repeats_previous(layers, frame_number)
+   for _, layer in ipairs(layers) do
+      local previous, cel = layer:cel(frame_number - 1), layer:cel(frame_number)
+      if (previous == nil) ~= (cel == nil) then
+         return false
+      end
+      if cel and previous.image.id ~= cel.image.id then
+         return false
+      end
+   end
+   return true
+end
+
+-- Delete the frames of the tags that repeat the previous one, and return how
+-- many frames each remaining frame of each tag lasts, by tag name.
+local function merge_repeated_frames(target_sprite, tag_names)
+   local layers = shown_image_layers(target_sprite)
+   local repeated = {}
+   for _, tag_name in ipairs(tag_names) do
+      local tag = find_tag(target_sprite, tag_name)
+      for frame_number = tag.fromFrame.frameNumber + 1, tag.toFrame.frameNumber do
+         if repeats_previous(layers, frame_number) then
+            repeated[frame_number] = true
+         end
+      end
+   end
+
+   local durations = {}
+   for _, tag_name in ipairs(tag_names) do
+      local tag = find_tag(target_sprite, tag_name)
+      local tag_durations = {}
+      for frame_number = tag.fromFrame.frameNumber, tag.toFrame.frameNumber do
+         if repeated[frame_number] and frame_number > tag.fromFrame.frameNumber then
+            tag_durations[#tag_durations] = tag_durations[#tag_durations] + 1
+         else
+            table.insert(tag_durations, 1)
+         end
+      end
+      durations[tag_name] = tag_durations
+   end
+
+   -- From the last one, so the numbers of the other frames don't change. The
+   -- tags are shortened with them.
+   for frame_number = #target_sprite.frames, 1, -1 do
+      if repeated[frame_number] then
+         target_sprite:deleteFrame(frame_number)
+      end
+   end
+   return durations
+end
+
+-- The region of each frame in the sprite sheet, as { x, y, width, height }.
+local function sheet_regions(frame_count, width, height)
+   local regions = {}
+   for index = 0, frame_count - 1 do
+      table.insert(regions, { index * width, 0, width, height })
+   end
+   return regions
+end
+
+local function json_string(text)
+   return '"' .. text:gsub('[%c"\\]', function(character)
+      return string.format("\\u%04x", character:byte())
+   end) .. '"'
+end
+
+-- Write the sheets to a JSON file, laid out one frame and one file per line.
+local function write_sheets(path, sheets)
+   local lines = { "{", '  "sheets": [' }
+   for sheet_index, sheet in ipairs(sheets) do
+      table.insert(lines, "    {")
+      table.insert(lines, '      "tag": ' .. json_string(sheet.tag) .. ",")
+      table.insert(lines, '      "files": [')
+      for index, file_name in ipairs(sheet.files) do
+         table.insert(lines, "        " .. json_string(file_name) .. (index < #sheet.files and "," or ""))
+      end
+      table.insert(lines, "      ],")
+      table.insert(lines, '      "frames": [')
+      for index, frame in ipairs(sheet.frames) do
+         table.insert(lines, string.format(
+            '        { "region": [%d, %d, %d, %d], "duration": %d }%s',
+            frame.region[1], frame.region[2], frame.region[3], frame.region[4],
+            frame.duration,
+            index < #sheet.frames and "," or ""
+         ))
+      end
+      table.insert(lines, "      ]")
+      table.insert(lines, "    }" .. (sheet_index < #sheets and "," or ""))
+   end
+   table.insert(lines, "  ]")
+   table.insert(lines, "}")
+
+   local file = io.open(path, "w")
+   if not file then
+      fail("Can't write " .. path)
+   end
+   file:write(table.concat(lines, "\n") .. "\n")
+   file:close()
+end
+
 -- Replace the colors of every cel of the copy, starting from the original
 -- images, so that each colourway is made from the key colors.
 local function recolor(originals, map)
@@ -295,7 +433,8 @@ local function recolor(originals, map)
 end
 
 -- Export every colourway of one entry of SOURCES, from a copy of the sprite.
-local function export_entry(source_sprite, entry, root, data_file_name)
+-- Add the sheets of each tag to sheets.
+local function export_entry(source_sprite, entry, root, data_file_name, sheets)
    for _, tag_name in ipairs(entry.tags) do
       if not find_tag(source_sprite, tag_name) then
          fail(source_sprite.filename .. " has no tag " .. tag_name)
@@ -314,6 +453,7 @@ local function export_entry(source_sprite, entry, root, data_file_name)
    for layer_name, is_visible in pairs(entry.layers or {}) do
       find_layer(copy.layers, layer_name).isVisible = is_visible
    end
+   local durations = merge_repeated_frames(copy, entry.tags)
    local originals = {}
    for _, cel in ipairs(copy.cels) do
       if cel.layer.isImage and not cel.layer.isTilemap then
@@ -328,6 +468,18 @@ local function export_entry(source_sprite, entry, root, data_file_name)
    end
    for _, colourway in ipairs(entry.colourways) do
       table.insert(colourways, colourway)
+   end
+
+   local sheet_by_tag = {}
+   for _, tag_name in ipairs(entry.tags) do
+      local tag_durations = durations[tag_name]
+      local regions = sheet_regions(#tag_durations, copy.width, copy.height)
+      local frames = {}
+      for index, duration in ipairs(tag_durations) do
+         table.insert(frames, { region = regions[index], duration = duration })
+      end
+      sheet_by_tag[tag_name] = { tag = tag_name, files = {}, frames = frames }
+      table.insert(sheets, sheet_by_tag[tag_name])
    end
 
    app.sprite = copy
@@ -346,6 +498,7 @@ local function export_entry(source_sprite, entry, root, data_file_name)
             dataFilename=data_file_name,
             tag=tag_name,
          }
+         table.insert(sheet_by_tag[tag_name].files, file_name)
          print("Exported " .. file_name)
       end
    end
@@ -372,9 +525,13 @@ if not app.isUIAvailable then
    data_file_name = app.fs.joinPath(app.fs.tempPath, "export-colourways.json")
 end
 
+local sheets = {}
 for _, entry in ipairs(entries) do
-   export_entry(sprite, entry, root, data_file_name)
+   export_entry(sprite, entry, root, data_file_name, sheets)
 end
+local sheets_path = app.fs.joinPath(app.fs.filePath(sprite.filename), app.fs.fileTitle(sprite.filename) .. ".sheets.json")
+write_sheets(sheets_path, sheets)
+print("Wrote " .. app.fs.fileName(sheets_path))
 
 app.sprite = sprite
 if data_file_name ~= "" then

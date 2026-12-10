@@ -77,6 +77,44 @@ static func all_files(
 	return files
 
 
+## Return the uid written in the header of the text resource at [param tres_path], or
+## [constant ResourceUID.INVALID_ID] if there is none. Outside the editor,
+## [method ResourceLoader.get_resource_uid] only knows the uids of files that were in the
+## project when it started, so the file is read instead.
+static func uid_in_file(tres_path: String) -> int:
+	var file := FileAccess.open(tres_path, FileAccess.READ)
+	if not file:
+		return ResourceUID.INVALID_ID
+	var found := RegEx.create_from_string('\\buid="([^"]+)"').search(file.get_line())
+	if not found:
+		return ResourceUID.INVALID_ID
+	return ResourceUID.text_to_id(found.get_string(1))
+
+
+## Save [param resource] at [param path], keeping the uid of the file there. The editor
+## keeps the uid when saving, or gives a new file one. Outside the editor, saving writes
+## no uid, so the previous one is put back, or a new one is created. Return a
+## [Dictionary] with the [code]error[/code] and a [code]message[/code] for it.
+static func save_keeping_uid(resource: Resource, path: String) -> Dictionary:
+	var previous_uid := uid_in_file(path)
+	var error := ResourceSaver.save(resource, path)
+	if error != OK:
+		return { "error": error, "message": "Could not save %s: %s" % [path, error_string(error)] }
+
+	if uid_in_file(path) == ResourceUID.INVALID_ID:
+		var uid := previous_uid
+		if uid == ResourceUID.INVALID_ID:
+			uid = ResourceUID.create_id()
+		error = ResourceSaver.set_uid(path, uid)
+		if error != OK:
+			return {
+				"error": error,
+				"message": "Could not set the uid of %s: %s" % [path, error_string(error)],
+			}
+
+	return { "error": OK, "message": "" }
+
+
 ## Return the properties that the scene sets on the node at [param idx] of
 ## [param scene_state], by name. Properties left at their default value aren't
 ## included, because they aren't saved in the scene.
