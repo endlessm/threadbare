@@ -1,0 +1,31 @@
+[gd_scene format=3 uid="uid://fqyvh58wx68n"]
+
+[ext_resource type="Script" uid="uid://b7scwbkuj0cfu" path="res://scenes/game_elements/props/buildings/sacred_sewing_machine/components/sacred_sewing_machine.gd" id="1_script"]
+[ext_resource type="SpriteFrames" uid="uid://c26h43rut0ykc" path="res://scenes/game_elements/props/buildings/sacred_sewing_machine/components/sacred_sewing_machine_blue.tres" id="2_frames"]
+[ext_resource type="AudioStream" uid="uid://dwkbxxoh57hht" path="res://assets/third_party/sewing-machine/746897__kzarkses__machantq_sewing-machine-running_cp_none_mke600.ogg" id="3_sound"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_base"]
+size = Vector2(176, 44)
+
+[node name="SacredSewingMachine" type="Node2D" unique_id=1846203957]
+script = ExtResource("1_script")
+
+[node name="AnimatedSprite2D" type="AnimatedSprite2D" parent="." unique_id=730591846]
+unique_name_in_owner = true
+position = Vector2(0, -77)
+sprite_frames = ExtResource("2_frames")
+animation = &"idle"
+autoplay = "idle"
+
+[node name="StaticBody2D" type="StaticBody2D" parent="." unique_id=1592648307]
+collision_layer = 16
+collision_mask = 0
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="StaticBody2D" unique_id=463918275]
+position = Vector2(0, -26)
+shape = SubResource("RectangleShape2D_base")
+
+[node name="SewingSound" type="AudioStreamPlayer2D" parent="." unique_id=1275093846]
+unique_name_in_owner = true
+stream = ExtResource("3_sound")
+bus = &"SFX"

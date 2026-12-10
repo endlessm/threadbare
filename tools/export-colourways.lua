@@ -295,6 +295,16 @@ local SOURCES = {
       tags = { "Crumbling", "Collapsed" },
       file_name = "ruined_tower_{tag}_{colourway}.png",
    },
+   {
+      source = "scenes/game_elements/props/buildings/sacred_sewing_machine/components/SacredSewingMachine.aseprite",
+      palettes = { LOOM_PALETTE },
+      keys = BUILDING_KEYS,
+      colourways = BUILDING_COLOURWAYS,
+      tags = { "Idle", "Sewing", "Drawer" },
+      -- The 20 idle frames in one row would be wider than 4096 pixels.
+      columns = 10,
+      file_name = "sacred_sewing_machine_{tag}_{colourway}.png",
+   },
 }
 
 local function fail(message)
