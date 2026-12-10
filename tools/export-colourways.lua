@@ -62,7 +62,7 @@ Folder). Aseprite asks for permission to read the palette files.
 ]]
 
 local ENEMY_COLOURWAYS = { "Blue", "Green", "Yellow", "Red", "Purple", "Grey" }
-local ENEMIES_PALETTE = "assets/first_party/palettes/enemies.gpl"
+local LOOM_PALETTE = "assets/first_party/palettes/loom.gpl"
 local STORYVORE_SOURCE = "scenes/game_elements/characters/enemies/guard/components/Storyvore.aseprite"
 local STORYVORE_KEYS = { Main = "#637451", Shade = "#4B5C48", Light = "#85925C" }
 local ANIMAL_COLOURWAYS = {
@@ -103,7 +103,7 @@ local KNITWITCH_YARN = {
 local SOURCES = {
    {
       source = "scenes/game_elements/characters/enemies/throwing_enemy/components/InkDrinker.aseprite",
-      palettes = { ENEMIES_PALETTE },
+      palettes = { LOOM_PALETTE },
       keys = { Main = "#A07476", Shade = "#744C56", Light = "#C1A597" },
       colourways = ENEMY_COLOURWAYS,
       tags = { "Idle", "Walk", "Attack", "Defeated" },
@@ -111,7 +111,7 @@ local SOURCES = {
    },
    {
       source = STORYVORE_SOURCE,
-      palettes = { ENEMIES_PALETTE },
+      palettes = { LOOM_PALETTE },
       keys = STORYVORE_KEYS,
       colourways = ENEMY_COLOURWAYS,
       tags = { "Idle", "Walk", "Attack" },
@@ -127,7 +127,7 @@ local SOURCES = {
    },
    {
       source = STORYVORE_SOURCE,
-      palettes = { ENEMIES_PALETTE },
+      palettes = { LOOM_PALETTE },
       keys = STORYVORE_KEYS,
       colourways = ENEMY_COLOURWAYS,
       tags = { "Idle", "Walk", "Attack" },
@@ -143,7 +143,7 @@ local SOURCES = {
    },
    {
       source = "scenes/game_elements/characters/enemies/memorymoth/components/MemoryMoth.aseprite",
-      palettes = { ENEMIES_PALETTE, "assets/first_party/palettes/memorymoths.gpl" },
+      palettes = { LOOM_PALETTE, "assets/first_party/palettes/memorymoths.gpl" },
       keys = {
          Main = "#E7872A",
          Shade = "#D55827",
