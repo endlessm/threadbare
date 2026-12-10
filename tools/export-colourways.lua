@@ -63,6 +63,10 @@ Folder). Aseprite asks for permission to read the palette files.
 
 local ENEMY_COLOURWAYS = { "Blue", "Green", "Yellow", "Red", "Purple", "Grey" }
 local LOOM_PALETTE = "assets/first_party/palettes/loom.gpl"
+-- The buildings come in the five colourways of the Eternal Loom, drawn
+-- with the blue one as key colors.
+local BUILDING_COLOURWAYS = { "Blue", "Yellow", "Red", "Purple", "Green" }
+local BUILDING_KEYS = { Main = "#3691A6", Shade = "#386889", Light = "#5FC0BF" }
 local STORYVORE_SOURCE = "scenes/game_elements/characters/enemies/guard/components/Storyvore.aseprite"
 local STORYVORE_KEYS = { Main = "#637451", Shade = "#4B5C48", Light = "#85925C" }
 local ANIMAL_COLOURWAYS = {
@@ -250,6 +254,14 @@ local SOURCES = {
       crop = { 64, 64, 128, 128 },
       columns = 8,
       file_name = "wonderwing_{tag}_{colourway}.png",
+   },
+   {
+      source = "scenes/game_elements/props/buildings/house/components/PatchworkHouse.aseprite",
+      palettes = { LOOM_PALETTE },
+      keys = BUILDING_KEYS,
+      colourways = BUILDING_COLOURWAYS,
+      tags = { "Whole 1", "Whole 2", "Whole 3", "Whole 4", "Damaged", "Ruined" },
+      file_name = "patchwork_house_{tag}_{colourway}.png",
    },
 }
 
