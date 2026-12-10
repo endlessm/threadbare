@@ -1,6 +1,6 @@
 # SPDX-FileCopyrightText: The Threadbare Authors
 # SPDX-License-Identifier: MPL-2.0
-extends Node2D
+extends CanvasLayer
 
 const DEFAULT_ANIMATION: StringName = &"idle"
 
@@ -19,7 +19,7 @@ func _exit_tree() -> void:
 
 func _ready() -> void:
 	var animation_names: Array[String]
-	for node in find_children("*", "AnimatedSprite2D", true, false):
+	for node in get_tree().current_scene.find_children("*", "AnimatedSprite2D", true, false):
 		var sprite := node as AnimatedSprite2D
 		if not sprite.sprite_frames:
 			continue
