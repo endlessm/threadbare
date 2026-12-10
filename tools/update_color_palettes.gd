@@ -76,41 +76,14 @@ static func update_color_palette(gpl_path: String) -> Dictionary:
 		palette = ColorPalette.new()
 
 	palette.colors = parsed.colors
-	var previous_uid := uid_in_file(tres_path)
-	var error := ResourceSaver.save(palette, tres_path)
-	if error != OK:
-		result.error = error
-		result.message = "Could not save %s: %s" % [tres_path, error_string(error)]
+	var saving := Util.save_keeping_uid(palette, tres_path)
+	if saving.error != OK:
+		result.error = saving.error
+		result.message = saving.message
 		return result
-
-	# The editor keeps the uid when saving, or gives a new file one. Outside the editor,
-	# saving writes no uid, so put back the previous one or create one.
-	if uid_in_file(tres_path) == ResourceUID.INVALID_ID:
-		var uid := previous_uid
-		if uid == ResourceUID.INVALID_ID:
-			uid = ResourceUID.create_id()
-		error = ResourceSaver.set_uid(tres_path, uid)
-		if error != OK:
-			result.error = error
-			result.message = "Could not set the uid of %s: %s" % [tres_path, error_string(error)]
-			return result
 
 	result.saved = true
 	return result
-
-
-## Return the uid written in the header of the text resource at [param tres_path], or
-## [constant ResourceUID.INVALID_ID] if there is none. Outside the editor,
-## [method ResourceLoader.get_resource_uid] only knows the uids of files that were in the
-## project when it started, so the file is read instead.
-static func uid_in_file(tres_path: String) -> int:
-	var file := FileAccess.open(tres_path, FileAccess.READ)
-	if not file:
-		return ResourceUID.INVALID_ID
-	var found := RegEx.create_from_string('\\buid="([^"]+)"').search(file.get_line())
-	if not found:
-		return ResourceUID.INVALID_ID
-	return ResourceUID.text_to_id(found.get_string(1))
 
 
 ## Read the colors of the GIMP palette at [param gpl_path], following the format that
