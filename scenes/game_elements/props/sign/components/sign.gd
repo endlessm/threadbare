@@ -3,16 +3,26 @@
 @tool
 extends Node2D
 
+enum Direction {
+	UNSPECIFIED = 0,
+	LEFT = -1,
+	RIGHT = 1,
+	UP = 2,
+	DOWN = 3,
+}
+
 enum Frame {
 	NON_DIRECTIONAL = 0,
 	LEFT_AND_RIGHT = 1,
+	UP = 2,
+	DOWN = 3,
 }
 
 ## Theme type variation of the label when [member Settings.large_text] is on.
 ## It uses Jersey 15 instead of Jersey 10, at the size where it's crisp.
 const LARGE_TEXT_TYPE_VARIATION := &"LargeSignLabel"
 
-@export var direction: Enums.LookAtSide = Enums.LookAtSide.LEFT:
+@export var direction: Direction = Direction.LEFT:
 	set(a_direction):
 		direction = a_direction
 		if !is_inside_tree():
@@ -39,12 +49,19 @@ func _ready() -> void:
 
 
 func update_appearance() -> void:
-	if direction == Enums.LookAtSide.UNSPECIFIED:
-		%Appearance.frame = Frame.NON_DIRECTIONAL
-		%Appearance.flip_h = false
-	else:
-		%Appearance.frame = Frame.LEFT_AND_RIGHT
-		%Appearance.flip_h = direction == Enums.LookAtSide.RIGHT
+	match direction:
+		Direction.UNSPECIFIED:
+			%Appearance.frame = Frame.NON_DIRECTIONAL
+			%Appearance.flip_h = false
+		Direction.UP:
+			%Appearance.frame = Frame.UP
+			%Appearance.flip_h = false
+		Direction.DOWN:
+			%Appearance.frame = Frame.DOWN
+			%Appearance.flip_h = false
+		_:
+			%Appearance.frame = Frame.LEFT_AND_RIGHT
+			%Appearance.flip_h = direction == Direction.RIGHT
 
 
 func _on_area_2d_body_entered(_body: Node2D) -> void:
