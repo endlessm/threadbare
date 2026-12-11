@@ -46,7 +46,6 @@ var _tap_start_positions: Dictionary[int, Vector2]
 
 func _ready() -> void:
 	if Engine.is_editor_hint():
-		set_process_unhandled_input(false)
 		return
 
 	visibility_changed.connect(_on_visibility_changed)
