@@ -12,6 +12,7 @@ except for a hardcoded list of exceptions.
 """
 
 import argparse
+import collections
 import json
 import os
 import pathlib
@@ -25,6 +26,7 @@ from contextlib import contextmanager
 
 LSP_INITIALIZE_TIMEOUT = 10  # seconds to wait for Godot LSP to accept connections
 DIAGNOSTIC_TIMEOUT = 5  # seconds to wait for diagnostics after last message
+SEND_TIMEOUT = 30  # seconds to wait for the LSP server to accept more data
 EXCLUDED = [
     "script_templates",
     "scenes/quests/story_quests",
@@ -63,6 +65,9 @@ class LspClient:
     def __init__(self, sock: socket.socket):
         self._sock = sock
         self._msg_id = 0
+        self._buffer = b""
+        self._messages: collections.deque[dict] = collections.deque()
+        self._closed = False
 
     def __enter__(self):
         return self
@@ -73,10 +78,53 @@ class LspClient:
         except OSError:
             pass
 
+    def _read_available(self) -> None:
+        """Read what the server has sent so far, and queue the complete messages."""
+        while True:
+            try:
+                chunk = self._sock.recv(65536)
+            except BlockingIOError:
+                break
+            if not chunk:
+                self._closed = True
+                break
+            self._buffer += chunk
+
+        while (header_end := self._buffer.find(b"\r\n\r\n")) >= 0:
+            header = self._buffer[:header_end]
+            content_length = None
+            for line in header.split(b"\r\n"):
+                if line.lower().startswith(b"content-length:"):
+                    content_length = int(line.split(b":", 1)[1].strip())
+            if content_length is None:
+                raise ValueError(f"No Content-Length in LSP header: {header!r}")
+            body_start = header_end + 4
+            body_end = body_start + content_length
+            if len(self._buffer) < body_end:
+                break
+            self._messages.append(json.loads(self._buffer[body_start:body_end]))
+            self._buffer = self._buffer[body_end:]
+
     def _send(self, msg: dict) -> None:
+        """Send a message. While the socket is full, read what the server sends,
+        so that neither side waits for the other forever."""
         body = json.dumps(msg, separators=(",", ":"))
-        frame = f"Content-Length: {len(body)}\r\n\r\n{body}".encode()
-        self._sock.sendall(frame)
+        data = f"Content-Length: {len(body)}\r\n\r\n{body}".encode()
+        while data:
+            readable, writable, _ = select.select(
+                [self._sock], [self._sock], [], SEND_TIMEOUT
+            )
+            if not readable and not writable:
+                raise TimeoutError("Timed out sending to the LSP server.")
+            if readable:
+                self._read_available()
+                if self._closed:
+                    raise RuntimeError("LSP server closed connection.")
+            if writable:
+                try:
+                    data = data[self._sock.send(data) :]
+                except BlockingIOError:
+                    pass
 
     def request(self, method: str, params: dict) -> int:
         self._msg_id += 1
@@ -88,47 +136,22 @@ class LspClient:
     def notify(self, method: str, params: dict) -> None:
         self._send({"jsonrpc": "2.0", "method": method, "params": params})
 
-    def recv(self) -> dict | None:
-        """Read one LSP message. Returns None on EOF."""
-        raw = b""
-        while b"\r\n\r\n" not in raw:
-            chunk = self._sock.recv(1)
-            if not chunk:
+    def recv(self, timeout: float) -> dict | None:
+        """Return the next message, or None if none arrives within timeout seconds
+        or the server closed the connection."""
+        deadline = time.monotonic() + timeout
+        while not self._messages:
+            remaining = deadline - time.monotonic()
+            if self._closed or remaining <= 0:
                 return None
-            raw += chunk
-
-        header, _ = raw.split(b"\r\n\r\n", 1)
-        content_length = None
-        for line in header.split(b"\r\n"):
-            if line.lower().startswith(b"content-length:"):
-                content_length = int(line.split(b":", 1)[1].strip())
-        if content_length is None:
-            raise ValueError(f"No Content-Length in LSP header: {header!r}")
-
-        body = b""
-        while len(body) < content_length:
-            chunk = self._sock.recv(content_length - len(body))
-            if not chunk:
-                return None
-            body += chunk
-
-        return json.loads(body)
+            if select.select([self._sock], [], [], remaining)[0]:
+                self._read_available()
+        return self._messages.popleft()
 
     def recv_until_idle(self, timeout: float) -> list[dict]:
         """Collect messages until no new message arrives within timeout seconds."""
         messages = []
-        last_message_time = time.monotonic()
-        while True:
-            remaining = timeout - (time.monotonic() - last_message_time)
-            if remaining <= 0:
-                break
-            ready = select.select([self._sock], [], [], remaining)
-            if not ready[0]:
-                break
-            msg = self.recv()
-            if msg is None:
-                break
-            last_message_time = time.monotonic()
+        while (msg := self.recv(timeout)) is not None:
             messages.append(msg)
         return messages
 
@@ -169,12 +192,9 @@ def run(
 
         # Wait for initialize response
         while True:
-            ready = select.select([sock], [], [], 10)
-            if not ready[0]:
-                raise TimeoutError("No response to initialize request.")
-            msg = lsp.recv()
+            msg = lsp.recv(LSP_INITIALIZE_TIMEOUT)
             if msg is None:
-                raise RuntimeError("LSP server closed connection.")
+                raise TimeoutError("No response to initialize request.")
             if msg.get("id") == init_id:
                 break
 
