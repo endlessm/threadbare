@@ -28,9 +28,7 @@ func _ready() -> void:
 
 ## Configures HitBox to detect disabled projectiles (NON_WALKABLE_FLOOR layer)
 func _configure_disabled_projectile_detection() -> void:
-	var hit_box := get_node_or_null("HitBox")
-	if hit_box:
-		hit_box.set_collision_mask_value(Enums.CollisionLayers.NON_WALKABLE_FLOOR, true)
+	hit_box.set_collision_mask_value(Enums.CollisionLayers.NON_WALKABLE_FLOOR, true)
 
 
 ## Decrements barrel amount (inverted mechanic - this is good for player)

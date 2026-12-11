@@ -2,9 +2,6 @@
 # SPDX-License-Identifier: MPL-2.0
 extends Sprite2D
 
-var sonido = get_node_or_null("AudioStreamPlayer2D")
-
-
 
 func CuandoEntraJugador(body: Node2D) -> void:
 	if body.is_in_group("player"):

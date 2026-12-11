@@ -10,9 +10,9 @@ const SHADER_TELA: Shader = preload("../../shared/shaders/tela_del_final.gdshade
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var material := ShaderMaterial.new()
-	material.shader = SHADER_TELA
-	material.set_shader_parameter("pantalla", get_viewport_rect().size)
+	var material_tela := ShaderMaterial.new()
+	material_tela.shader = SHADER_TELA
+	material_tela.set_shader_parameter("pantalla", get_viewport_rect().size)
 	var tela := ColorRect.new()
 	tela.material = material
 	tela.mouse_filter = Control.MOUSE_FILTER_IGNORE
