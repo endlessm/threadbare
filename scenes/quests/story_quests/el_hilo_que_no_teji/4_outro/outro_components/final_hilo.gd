@@ -340,16 +340,16 @@ func _dibujar() -> void:
 	_dibujar_collar()
 	if _hilo.is_empty() or _largo_visible <= 0.0:
 		return
-	var visible := PackedVector2Array()
+	var puntos_visibles := PackedVector2Array()
 	for i in _hilo.size():
 		if _largos[i] > _largo_visible:
 			var t := inverse_lerp(_largos[i - 1], _largos[i], _largo_visible)
-			visible.append(_hilo[i - 1].lerp(_hilo[i], t))
+			puntos_visibles.append(_hilo[i - 1].lerp(_hilo[i], t))
 			break
-		visible.append(_hilo[i])
-	if visible.size() < 2:
+		puntos_visibles.append(_hilo[i])
+	if puntos_visibles.size() < 2:
 		return
-	_dibujar_tramos(visible)
+	_dibujar_tramos(puntos_visibles)
 	for pelusa: Array in _pelusas:
 		if pelusa[2] <= _largo_visible:
 			var desde: Vector2 = pelusa[0] + pelusa[1] * 2.0
@@ -357,12 +357,12 @@ func _dibujar() -> void:
 	for suelto: Array in _sueltos:
 		if suelto[1] <= _largo_visible:
 			_dibujar_trazo_suelto(suelto[0], suelto[2])
-	_dibujar_punta(visible)
+	_dibujar_punta(puntos_visibles)
 
 
-func _dibujar_punta(visible: PackedVector2Array) -> void:
-	var punta := visible[-1]
-	if _tramo_de(visible.size() - 1) == Tramo.OCULTO:
+func _dibujar_punta(puntos_visibles: PackedVector2Array) -> void:
+	var punta := puntos_visibles[-1]
+	if _tramo_de(puntos_visibles.size() - 1) == Tramo.OCULTO:
 		return
 	if _anudado:
 		_pincel.draw_circle(punta, 3.0, COLOR_CONTORNO)
@@ -370,18 +370,18 @@ func _dibujar_punta(visible: PackedVector2Array) -> void:
 		_pincel.draw_line(punta, punta + Vector2(3, 4), COLOR_HILO, 1.0)
 		_pincel.draw_line(punta, punta + Vector2(5, -1), COLOR_HILO, 1.0)
 	elif _con_aguja:
-		var direccion := (visible[-1] - visible[-2]).normalized()
+		var direccion := (puntos_visibles[-1] - puntos_visibles[-2]).normalized()
 		var hasta := punta + direccion * LARGO_DE_LA_AGUJA
 		_pincel.draw_line(punta - direccion * 2.0, hasta, COLOR_CONTORNO, 3.0)
 		_pincel.draw_line(punta - direccion * 1.0, hasta, COLOR_AGUJA, 1.0)
 
 
-func _dibujar_tramos(visible: PackedVector2Array) -> void:
+func _dibujar_tramos(puntos_visibles: PackedVector2Array) -> void:
 	var tramos := _tramos if not _tramos.is_empty() else [[0, _hilo.size() - 1, Tramo.GRUESO]]
 	for tramo: Array in tramos:
-		if tramo[2] == Tramo.OCULTO or tramo[0] >= visible.size() - 1:
+		if tramo[2] == Tramo.OCULTO or tramo[0] >= puntos_visibles.size() - 1:
 			continue
-		var parte := visible.slice(tramo[0], mini(tramo[1] + 1, visible.size()))
+		var parte := puntos_visibles.slice(tramo[0], mini(tramo[1] + 1, puntos_visibles.size()))
 		if parte.size() < 2:
 			continue
 		if tramo[2] == Tramo.GRUESO:

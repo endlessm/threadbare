@@ -63,6 +63,8 @@ func _ready() -> void:
 	# and _process() runs less than expected. Let them pass before testing.
 	for _frame in 3:
 		await get_tree().process_frame
+	# Tests override run() with steps that await.
+	@warning_ignore("redundant_await")
 	await run()
 	report("done, " + ("all passed" if _failures == 0 else "%d failed" % _failures))
 	if quits_at_end:

@@ -141,10 +141,10 @@ func _configure_sliding_physics() -> void:
 	gravity_scale = 0.0
 	
 	# Zero friction and bounce for smooth sliding
-	var material := PhysicsMaterial.new()
-	material.friction = 0.0
-	material.bounce = 0.0
-	physics_material_override = material
+	var sliding_material := PhysicsMaterial.new()
+	sliding_material.friction = 0.0
+	sliding_material.bounce = 0.0
+	physics_material_override = sliding_material
 	
 	# Continuous collision detection to prevent corner sticking
 	contact_monitor = true
@@ -153,23 +153,23 @@ func _configure_sliding_physics() -> void:
 
 
 ## Pushes disabled projectile in cardinal direction at specified speed
-func push(direction: Vector2, speed: float = 0.0) -> void:
+func push(push_direction: Vector2, initial_speed: float = 0.0) -> void:
 	if not _is_disabled or _is_sliding:
 		return
 	
-	var push_speed := speed if speed > 0.0 else attack_push_speed
-	var cardinal_direction := _to_cardinal_direction(direction)
+	var push_speed := initial_speed if initial_speed > 0.0 else attack_push_speed
+	var cardinal_direction := _to_cardinal_direction(push_direction)
 	
 	_is_sliding = true
 	linear_velocity = cardinal_direction * push_speed
 
 
 ## Converts any direction to nearest cardinal direction (up/down/left/right)
-func _to_cardinal_direction(direction: Vector2) -> Vector2:
-	if abs(direction.x) > abs(direction.y):
-		return Vector2(sign(direction.x), 0.0)
+func _to_cardinal_direction(vector: Vector2) -> Vector2:
+	if abs(vector.x) > abs(vector.y):
+		return Vector2(sign(vector.x), 0.0)
 	else:
-		return Vector2(0.0, sign(direction.y))
+		return Vector2(0.0, sign(vector.y))
 
 
 ## Handles collision logic for both disabled and active states
