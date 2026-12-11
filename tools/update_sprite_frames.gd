@@ -142,7 +142,7 @@ static func update_sprite_frames(
 ## Return the texture that all frames of [param animation] are regions of, or null if they
 ## aren't all regions of the same texture.
 static func _sheet_of(sprite_frames: SpriteFrames, animation: StringName) -> Texture2D:
-	var atlas: Texture2D
+	var atlas: Texture2D = null
 	for index in sprite_frames.get_frame_count(animation):
 		var texture := sprite_frames.get_frame_texture(animation, index) as AtlasTexture
 		if not texture or not texture.atlas:
