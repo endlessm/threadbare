@@ -6,6 +6,7 @@
 [ext_resource type="Texture2D" uid="uid://c0svt403wdpf7" path="res://scenes/quests/lore_quests/quest_004/assets/Cliff_Tiles-meadows.png" id="13_eamh2"]
 [ext_resource type="Texture2D" uid="uid://c7oht7wudd8wa" path="res://assets/first_party/tiles/Cliff_Tiles.png" id="14_sben2"]
 [ext_resource type="Texture2D" uid="uid://cledckq31klvq" path="res://assets/first_party/tiles/Cliff_Mines_Tiles.png" id="15_55nhk"]
+[ext_resource type="Resource" uid="uid://ck0wbckgm5un8" path="res://scenes/globals/game_state/inventory/memory.tres" id="16_tmer4"]
 [ext_resource type="PackedScene" uid="uid://iu2q66clupc6" path="res://scenes/game_elements/characters/player/player.tscn" id="16_tsyxp"]
 [ext_resource type="SpriteFrames" uid="uid://dtoylirwywk0j" path="res://scenes/game_elements/characters/components/sprite_frames/storyweaver_blue.tres" id="17_a5qjh"]
 [ext_resource type="Texture2D" uid="uid://b5ooaiyxdrp6a" path="res://scenes/game_elements/components/light_texture_256x256.tres" id="18_mstx6"]
@@ -16,7 +17,6 @@
 [ext_resource type="AudioStream" uid="uid://dgpeb1dtmfqud" path="res://assets/third_party/sounds/characters/enemies/guard/AlertSound.ogg" id="23_ejpx6"]
 [ext_resource type="Script" uid="uid://dnp0tjloec2d7" path="res://scenes/game_logic/stealth_game_logic.gd" id="24_xwkif"]
 [ext_resource type="PackedScene" uid="uid://fuhl3l6gxq5k" path="res://scenes/game_elements/props/collectible_item/collectible_item.tscn" id="25_2bova"]
-[ext_resource type="Script" uid="uid://bgmwplmj3bfls" path="res://scenes/globals/game_state/inventory/inventory_item.gd" id="26_mkwjh"]
 [ext_resource type="PackedScene" uid="uid://dt6ivbb8cfxnk" path="res://scenes/game_elements/props/lever/lever.tscn" id="27_k7tun"]
 [ext_resource type="PackedScene" uid="uid://lgu7aeqa7o3r" path="res://scenes/game_elements/props/door/vertical_door.tscn" id="28_47qxr"]
 [ext_resource type="Script" uid="uid://c364thjc1vwn1" path="res://scenes/quests/lore_quests/quest_004/02_caretaker_of_growth/gate_on_all_levers.gd" id="29_hu287"]
@@ -462,10 +462,6 @@ _data = {
 }
 point_count = 2
 
-[sub_resource type="Resource" id="Resource_oobnh"]
-script = ExtResource("26_mkwjh")
-metadata/_custom_type_script = "uid://bgmwplmj3bfls"
-
 [node name="CasaConPatas" type="Node2D" unique_id=426930924]
 
 [node name="Water" type="TileMapLayer" parent="." unique_id=133958920]
@@ -533,37 +529,55 @@ lifetime = 7.0
 preprocess = 6.0
 process_material = SubResource("PPM_motes_z")
 
-[node name="El Jardinero2" parent="." unique_id=750772727 instance=ExtResource("19_nr85j")]
+[node name="El Jardinero2" parent="OnTheGround" unique_id=750772727 instance=ExtResource("19_nr85j")]
 position = Vector2(2714, 519)
 dialogue = ExtResource("20_hs1rs")
 npc_name = "Sable Seedkeeper"
 sprite_frames = SubResource("SpriteFrames_84068")
 
-[node name="StrawDummy1" parent="." unique_id=1418655023 node_paths=PackedStringArray("patrol_path") instance=ExtResource("22_r4s55")]
+[node name="StrawDummy1" parent="OnTheGround" unique_id=1418655023 node_paths=PackedStringArray("patrol_path") instance=ExtResource("22_r4s55")]
 position = Vector2(625, 331)
 alerted_sound_stream = ExtResource("23_ejpx6")
-patrol_path = NodePath("../PatrolPath1")
+patrol_path = NodePath("../../PatrolPath1")
 move_speed = 500.0
+
+[node name="StrawDummy2" parent="OnTheGround" unique_id=1161619050 node_paths=PackedStringArray("patrol_path") instance=ExtResource("22_r4s55")]
+position = Vector2(639, 807)
+alerted_sound_stream = ExtResource("23_ejpx6")
+patrol_path = NodePath("../../PatrolPath2")
+move_speed = 500.0
+
+[node name="StrawDummy3" parent="OnTheGround" unique_id=537056476 node_paths=PackedStringArray("patrol_path") instance=ExtResource("22_r4s55")]
+position = Vector2(654, 1317)
+alerted_sound_stream = ExtResource("23_ejpx6")
+patrol_path = NodePath("../../PatrolPath3")
+move_speed = 500.0
+
+[node name="CollectibleItem" parent="OnTheGround" unique_id=327991066 instance=ExtResource("25_2bova")]
+position = Vector2(2514, 484)
+item = ExtResource("16_tmer4")
+next_scene = "uid://yglwlyns56b"
+
+[node name="Lever" parent="OnTheGround" unique_id=80659169 instance=ExtResource("27_k7tun")]
+position = Vector2(531, 332)
+
+[node name="Lever2" parent="OnTheGround" unique_id=616672155 instance=ExtResource("27_k7tun")]
+position = Vector2(441, 779)
+
+[node name="Lever3" parent="OnTheGround" unique_id=1068183166 instance=ExtResource("27_k7tun")]
+position = Vector2(877, 1319)
+
+[node name="Door" parent="OnTheGround" unique_id=1860367584 instance=ExtResource("28_47qxr")]
+position = Vector2(2692, 934)
+scale = Vector2(2, 2)
 
 [node name="PatrolPath1" type="Path2D" parent="." unique_id=781001001]
 position = Vector2(775, 331)
 curve = SubResource("Curve2D_patrol")
 
-[node name="StrawDummy2" parent="." unique_id=1161619050 node_paths=PackedStringArray("patrol_path") instance=ExtResource("22_r4s55")]
-position = Vector2(639, 807)
-alerted_sound_stream = ExtResource("23_ejpx6")
-patrol_path = NodePath("../PatrolPath2")
-move_speed = 500.0
-
 [node name="PatrolPath2" type="Path2D" parent="." unique_id=781001002]
 position = Vector2(789, 807)
 curve = SubResource("Curve2D_patrol")
-
-[node name="StrawDummy3" parent="." unique_id=537056476 node_paths=PackedStringArray("patrol_path") instance=ExtResource("22_r4s55")]
-position = Vector2(654, 1317)
-alerted_sound_stream = ExtResource("23_ejpx6")
-patrol_path = NodePath("../PatrolPath3")
-move_speed = 500.0
 
 [node name="PatrolPath3" type="Path2D" parent="." unique_id=781001003]
 position = Vector2(804, 1317)
@@ -572,32 +586,14 @@ curve = SubResource("Curve2D_patrol")
 [node name="StealthGameLogic" type="Node" parent="." unique_id=781001004]
 script = ExtResource("24_xwkif")
 
-[node name="CollectibleItem" parent="." unique_id=327991066 instance=ExtResource("25_2bova")]
-position = Vector2(2514, 484)
-item = SubResource("Resource_oobnh")
-next_scene = "uid://yglwlyns56b"
-
 [node name="Walls" type="StaticBody2D" parent="." unique_id=695592616]
 collision_layer = 16
 collision_mask = 0
 
-[node name="Lever" parent="." unique_id=80659169 instance=ExtResource("27_k7tun")]
-position = Vector2(531, 332)
-
-[node name="Lever2" parent="." unique_id=616672155 instance=ExtResource("27_k7tun")]
-position = Vector2(441, 779)
-
-[node name="Lever3" parent="." unique_id=1068183166 instance=ExtResource("27_k7tun")]
-position = Vector2(877, 1319)
-
-[node name="Door" parent="." unique_id=1860367584 instance=ExtResource("28_47qxr")]
-position = Vector2(2692, 934)
-scale = Vector2(2, 2)
-
 [node name="LeverGate" type="Node" parent="." unique_id=782001001 node_paths=PackedStringArray("levers", "target")]
 script = ExtResource("29_hu287")
-levers = [NodePath("../Lever"), NodePath("../Lever2"), NodePath("../Lever3")]
-target = NodePath("../Door")
+levers = [NodePath("../OnTheGround/Lever"), NodePath("../OnTheGround/Lever2"), NodePath("../OnTheGround/Lever3")]
+target = NodePath("../OnTheGround/Door")
 
 [node name="BackgroundMusic" type="Node" parent="." unique_id=1828036068]
 script = ExtResource("30_6ij4n")
