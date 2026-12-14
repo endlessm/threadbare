@@ -13,12 +13,39 @@
 [ext_resource type="AudioStream" uid="uid://dwkbxxoh57hht" path="res://assets/third_party/sewing-machine/746897__kzarkses__machantq_sewing-machine-running_cp_none_mke600.ogg" id="8_xnujk"]
 [ext_resource type="PackedScene" uid="uid://dmevaymmt6wco" path="res://scenes/game_elements/props/powerup/powerup.tscn" id="13_d8brw"]
 [ext_resource type="Resource" uid="uid://bu8sab18188qj" path="res://scenes/quests/lore_quests/quest_004/01_dream_threshold/noria.dialogue" id="15_noria"]
-[ext_resource type="Script" uid="uid://ba7f2rw4pca5k" path="res://scenes/quests/lore_quests/quest_004/menhir/ability_exit.gd" id="16_exit"]
+[ext_resource type="PackedScene" uid="uid://uf05hkndev7f" path="res://scenes/game_elements/props/door/horizontal_door.tscn" id="17_3jfga"]
 [ext_resource type="Script" uid="uid://2u0dkcuoogj4" path="res://scenes/quests/lore_quests/quest_004/menhir/caracol_powerup.gd" id="18_carjuice"]
+[ext_resource type="PackedScene" uid="uid://cuu65vogubwxd" path="res://scenes/game_elements/props/repellable_lever/repellable_lever.tscn" id="18_jy315"]
 [ext_resource type="SpriteFrames" uid="uid://cfgahyntmtfgu" path="res://scenes/game_elements/props/powerup/components/powerup_thread.tres" id="19_xfrwg"]
 [ext_resource type="Script" uid="uid://c8405c212rbn6" path="res://scenes/game_elements/props/background_music/components/background_music.gd" id="20_tkt3q"]
 [ext_resource type="AudioStream" uid="uid://ofn2fhr2a2n8" path="res://assets/first_party/music/Threadbare Loop_Main_Intro_01.ogg" id="21_q8elv"]
+[ext_resource type="PackedScene" uid="uid://0ull24fvmhwk" path="res://scenes/game_elements/props/teleporter/teleporter.tscn" id="21_xfrwg"]
 [ext_resource type="Texture2D" uid="uid://b5ooaiyxdrp6a" path="res://scenes/game_elements/components/light_texture_256x256.tres" id="900_lighttex"]
+
+[sub_resource type="CanvasItemMaterial" id="CIM_mystic_z"]
+blend_mode = 1
+
+[sub_resource type="Gradient" id="Grad_mystic_z"]
+offsets = PackedFloat32Array(0, 0.5, 1)
+colors = PackedColorArray(0.45, 0.7, 1, 0, 0.55, 0.82, 1, 0.9, 0.45, 0.7, 1, 0)
+
+[sub_resource type="GradientTexture1D" id="GradTex_mystic_z"]
+gradient = SubResource("Grad_mystic_z")
+
+[sub_resource type="ParticleProcessMaterial" id="PPM_motes_z"]
+emission_shape = 3
+emission_box_extents = Vector3(820, 480, 1)
+direction = Vector3(0, -1, 0)
+spread = 40.0
+initial_velocity_min = 3.0
+initial_velocity_max = 14.0
+gravity = Vector3(0, -5, 0)
+scale_min = 0.03
+scale_max = 0.11
+color_ramp = SubResource("GradTex_mystic_z")
+turbulence_enabled = true
+turbulence_noise_strength = 3.0
+turbulence_noise_scale = 1.2
 
 [sub_resource type="AtlasTexture" id="AtlasTexture_d8brw"]
 atlas = ExtResource("7_xnujk")
@@ -161,39 +188,14 @@ animations = [{
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_e5s83"]
 size = Vector2(116.37491, 64.467896)
 
-[sub_resource type="CanvasItemMaterial" id="CIM_mystic_z"]
-blend_mode = 1
-
-[sub_resource type="Gradient" id="Grad_mystic_z"]
-offsets = PackedFloat32Array(0, 0.5, 1)
-colors = PackedColorArray(0.45, 0.7, 1, 0, 0.55, 0.82, 1, 0.9, 0.45, 0.7, 1, 0)
-
-[sub_resource type="GradientTexture1D" id="GradTex_mystic_z"]
-gradient = SubResource("Grad_mystic_z")
-
-[sub_resource type="ParticleProcessMaterial" id="PPM_motes_z"]
-emission_shape = 3
-emission_box_extents = Vector3(820, 480, 1)
-direction = Vector3(0, -1, 0)
-spread = 40.0
-initial_velocity_min = 3.0
-initial_velocity_max = 14.0
-gravity = Vector3(0, -5, 0)
-scale_min = 0.03
-scale_max = 0.11
-color_ramp = SubResource("GradTex_mystic_z")
-turbulence_enabled = true
-turbulence_noise_strength = 3.0
-turbulence_noise_scale = 1.2
-
-[sub_resource type="RectangleShape2D" id="RectangleShape2D_exit"]
-size = Vector2(80, 220)
-
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_wallH"]
 size = Vector2(1140, 40)
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_wallV"]
 size = Vector2(40, 820)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_uuhi1"]
+size = Vector2(80, 220)
 
 [node name="TallerDeNoria" type="Node2D" unique_id=902251589]
 
@@ -230,105 +232,6 @@ collision_enabled = false
 tile_map_data = PackedByteArray("AAAFAAIABAABAAEAAAAFAAMABAABAAEAAAAFAAQABAABAAEAAAAFAAUABAABAAEAAAAFAAYABAABAAEAAAAFAAcABAABAAEAAAAFAAgABAABAAEAAAAFAAEABAABAAEAAAAGAAEABAABAAEAAAAHAAEABAABAAEAAAAIAAEABAABAAEAAAAJAAEABAABAAEAAAAKAAEABAABAAEAAAALAAEABAABAAEAAAAMAAEABAABAAEAAAANAAEABAABAAEAAAAOAAEABAABAAEAAAAPAAEABAABAAEAAAAQAAEABAABAAEAAAARAAEABAABAAEAAAASAAEABAABAAEAAAATAAEABAABAAEAAAATAAIABAABAAEAAAATAAMABAABAAEAAAATAAQABAABAAEAAAATAAUABAABAAEAAAATAAYABAABAAEAAAATAAcABAABAAEAAAATAAgABAABAAEAAAATAAkABAABAAEAAAAFAAkABAABAAEAAAAGAAkABAABAAEAAAAHAAkABAABAAEAAAAIAAkABAABAAEAAAAJAAkABAABAAEAAAAKAAkABAABAAEAAAALAAkABAABAAEAAAAMAAkABAABAAEAAAANAAkABAABAAEAAAAOAAkABAABAAEAAAAPAAkABAABAAEAAAAQAAkABAABAAEAAAARAAkABAABAAEAAAASAAkABAABAAEAAAAFAAoABAAAAAMAAAAGAAoABAABAAMAAAAHAAoABAABAAMAAAAIAAoABAABAAMAAAAJAAoABAABAAMAAAAKAAoABAABAAMAAAALAAoABAABAAMAAAAMAAoABAABAAMAAAANAAoABAABAAMAAAAOAAoABAABAAMAAAAPAAoABAABAAMAAAAQAAoABAABAAMAAAARAAoABAABAAMAAAASAAoABAABAAMAAAATAAoABAACAAMAAAA=")
 tile_set = ExtResource("4_rau46")
 
-[node name="Spool2" parent="." unique_id=1815885271 instance=ExtResource("2_e5s83")]
-position = Vector2(505, 167)
-scale = Vector2(1, 0.9882861)
-
-[node name="Spool3" parent="." unique_id=1029605454 instance=ExtResource("2_e5s83")]
-position = Vector2(420, 167.99998)
-scale = Vector2(1, 0.9882861)
-
-[node name="Spool4" parent="." unique_id=190140328 instance=ExtResource("2_e5s83")]
-position = Vector2(580, 539)
-scale = Vector2(1, 0.9882861)
-
-[node name="Spool5" parent="." unique_id=1166983688 instance=ExtResource("2_e5s83")]
-position = Vector2(583, 178.99998)
-scale = Vector2(1, 0.9882861)
-
-[node name="Spool6" parent="." unique_id=1209663949 instance=ExtResource("2_e5s83")]
-position = Vector2(1174, 177.99998)
-scale = Vector2(1, 0.9882861)
-
-[node name="Spool7" parent="." unique_id=1164678523 instance=ExtResource("2_e5s83")]
-position = Vector2(1179, 296)
-scale = Vector2(1.5, 1.482)
-
-[node name="Spool17" parent="." unique_id=1763746055 instance=ExtResource("2_e5s83")]
-position = Vector2(1179.0001, 460)
-scale = Vector2(1.5, 1.482)
-
-[node name="Spool8" parent="." unique_id=1182861693 instance=ExtResource("2_e5s83")]
-position = Vector2(419, 465)
-scale = Vector2(1, 0.9882861)
-
-[node name="Spool9" parent="." unique_id=1223388700 instance=ExtResource("2_e5s83")]
-position = Vector2(1066, 174.99998)
-scale = Vector2(1, 0.9882861)
-
-[node name="Spool14" parent="." unique_id=1390353105 instance=ExtResource("2_e5s83")]
-position = Vector2(953, 548)
-scale = Vector2(1, 0.9882861)
-
-[node name="Spool15" parent="." unique_id=1128959449 instance=ExtResource("2_e5s83")]
-position = Vector2(1175, 541.99994)
-scale = Vector2(1, 0.9882861)
-
-[node name="Spool16" parent="." unique_id=1285358638 instance=ExtResource("2_e5s83")]
-position = Vector2(1069, 536)
-scale = Vector2(1, 0.9882861)
-
-[node name="Spool10" parent="." unique_id=2097646552 instance=ExtResource("2_e5s83")]
-position = Vector2(423, 537)
-scale = Vector2(1, 0.9882861)
-
-[node name="Spool11" parent="." unique_id=182331011 instance=ExtResource("2_e5s83")]
-position = Vector2(464, 214.99998)
-scale = Vector2(1, 0.9882861)
-
-[node name="Spool12" parent="." unique_id=896455282 instance=ExtResource("2_e5s83")]
-position = Vector2(418, 258)
-scale = Vector2(1, 0.9882861)
-
-[node name="Spool13" parent="." unique_id=261338549 instance=ExtResource("2_e5s83")]
-position = Vector2(493, 545)
-scale = Vector2(1, 0.9882861)
-
-[node name="machine" type="Node2D" parent="." unique_id=1209225978]
-position = Vector2(12, -72)
-
-[node name="AnimatedSprite2D" type="AnimatedSprite2D" parent="machine" unique_id=97904463]
-position = Vector2(723, 228.00002)
-scale = Vector2(0.68, 0.68)
-sprite_frames = SubResource("SpriteFrames_1s2nk")
-autoplay = "default"
-frame_progress = 0.34711325
-
-[node name="Sprite2D" type="StaticBody2D" parent="machine/AnimatedSprite2D" unique_id=651201995]
-
-[node name="CollisionShape2D" type="CollisionShape2D" parent="machine/AnimatedSprite2D/Sprite2D" unique_id=1569654852]
-position = Vector2(4.411865, 14.705872)
-scale = Vector2(0.99999976, 0.99999976)
-shape = SubResource("RectangleShape2D_xnujk")
-
-[node name="AudioStreamPlayer2D" type="AudioStreamPlayer2D" parent="machine" unique_id=438880300]
-stream = ExtResource("8_xnujk")
-autoplay = true
-
-[node name="Talker" parent="." unique_id=1086241914 instance=ExtResource("3_xnujk")]
-texture_filter = 1
-position = Vector2(871, 197.99998)
-scale = Vector2(0.76, 0.76)
-dialogue = ExtResource("15_noria")
-npc_name = "Noria NeedleNest"
-sprite_frames = SubResource("SpriteFrames_d8brw")
-
-[node name="CollisionShape2D2" type="CollisionShape2D" parent="Talker" unique_id=562530773]
-position = Vector2(5.9449463, -12.692322)
-rotation = -1.584232
-scale = Vector2(0.99999994, 0.99999994)
-shape = SubResource("RectangleShape2D_e5s83")
-
 [node name="OnTheGround" type="Node2D" parent="." unique_id=1778423348]
 y_sort_enabled = true
 
@@ -345,6 +248,141 @@ lifetime = 7.0
 preprocess = 6.0
 process_material = SubResource("PPM_motes_z")
 
+[node name="Spool2" parent="OnTheGround" unique_id=1815885271 instance=ExtResource("2_e5s83")]
+position = Vector2(505, 167)
+scale = Vector2(1, 0.9882861)
+
+[node name="Spool3" parent="OnTheGround" unique_id=1029605454 instance=ExtResource("2_e5s83")]
+position = Vector2(420, 167.99998)
+scale = Vector2(1, 0.9882861)
+
+[node name="Spool4" parent="OnTheGround" unique_id=190140328 instance=ExtResource("2_e5s83")]
+position = Vector2(580, 539)
+scale = Vector2(1, 0.9882861)
+
+[node name="Spool5" parent="OnTheGround" unique_id=1166983688 instance=ExtResource("2_e5s83")]
+position = Vector2(583, 178.99998)
+scale = Vector2(1, 0.9882861)
+
+[node name="Spool6" parent="OnTheGround" unique_id=1209663949 instance=ExtResource("2_e5s83")]
+position = Vector2(1174, 177.99998)
+scale = Vector2(1, 0.9882861)
+
+[node name="Spool7" parent="OnTheGround" unique_id=1164678523 instance=ExtResource("2_e5s83")]
+position = Vector2(1179, 306)
+scale = Vector2(1.5, 1.482)
+
+[node name="Spool17" parent="OnTheGround" unique_id=1763746055 instance=ExtResource("2_e5s83")]
+position = Vector2(1179.0001, 445)
+scale = Vector2(1.5, 1.482)
+
+[node name="Spool8" parent="OnTheGround" unique_id=1182861693 instance=ExtResource("2_e5s83")]
+position = Vector2(419, 465)
+scale = Vector2(1, 0.9882861)
+
+[node name="Spool9" parent="OnTheGround" unique_id=1223388700 instance=ExtResource("2_e5s83")]
+position = Vector2(1066, 174.99998)
+scale = Vector2(1, 0.9882861)
+
+[node name="Spool14" parent="OnTheGround" unique_id=1390353105 instance=ExtResource("2_e5s83")]
+position = Vector2(953, 548)
+scale = Vector2(1, 0.9882861)
+
+[node name="Spool15" parent="OnTheGround" unique_id=1128959449 instance=ExtResource("2_e5s83")]
+position = Vector2(1175, 541.99994)
+scale = Vector2(1, 0.9882861)
+
+[node name="Spool16" parent="OnTheGround" unique_id=1285358638 instance=ExtResource("2_e5s83")]
+position = Vector2(1069, 536)
+scale = Vector2(1, 0.9882861)
+
+[node name="Spool10" parent="OnTheGround" unique_id=2097646552 instance=ExtResource("2_e5s83")]
+position = Vector2(423, 537)
+scale = Vector2(1, 0.9882861)
+
+[node name="Spool11" parent="OnTheGround" unique_id=182331011 instance=ExtResource("2_e5s83")]
+position = Vector2(464, 214.99998)
+scale = Vector2(1, 0.9882861)
+
+[node name="Spool12" parent="OnTheGround" unique_id=896455282 instance=ExtResource("2_e5s83")]
+position = Vector2(418, 258)
+scale = Vector2(1, 0.9882861)
+
+[node name="Spool13" parent="OnTheGround" unique_id=261338549 instance=ExtResource("2_e5s83")]
+position = Vector2(493, 545)
+scale = Vector2(1, 0.9882861)
+
+[node name="machine" type="Node2D" parent="OnTheGround" unique_id=1209225978]
+position = Vector2(12, -72)
+
+[node name="AnimatedSprite2D" type="AnimatedSprite2D" parent="OnTheGround/machine" unique_id=97904463]
+position = Vector2(723, 228.00002)
+scale = Vector2(0.68, 0.68)
+sprite_frames = SubResource("SpriteFrames_1s2nk")
+autoplay = "default"
+frame_progress = 0.34711325
+
+[node name="Sprite2D" type="StaticBody2D" parent="OnTheGround/machine/AnimatedSprite2D" unique_id=651201995]
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="OnTheGround/machine/AnimatedSprite2D/Sprite2D" unique_id=1569654852]
+position = Vector2(4.411865, 14.705872)
+scale = Vector2(0.99999976, 0.99999976)
+shape = SubResource("RectangleShape2D_xnujk")
+
+[node name="AudioStreamPlayer2D" type="AudioStreamPlayer2D" parent="OnTheGround/machine" unique_id=438880300]
+stream = ExtResource("8_xnujk")
+autoplay = true
+
+[node name="Talker" parent="OnTheGround" unique_id=1086241914 instance=ExtResource("3_xnujk")]
+texture_filter = 1
+position = Vector2(871, 197.99998)
+scale = Vector2(0.76, 0.76)
+dialogue = ExtResource("15_noria")
+npc_name = "Noria NeedleNest"
+sprite_frames = SubResource("SpriteFrames_d8brw")
+
+[node name="CollisionShape2D2" type="CollisionShape2D" parent="OnTheGround/Talker" unique_id=562530773]
+position = Vector2(5.9449463, -12.692322)
+rotation = -1.584232
+scale = Vector2(0.99999994, 0.99999994)
+shape = SubResource("RectangleShape2D_e5s83")
+
+[node name="LearnHumPowerup" parent="OnTheGround" unique_id=297202740 instance=ExtResource("13_d8brw")]
+position = Vector2(987, 222)
+ability = 2
+sprite_frames = ExtResource("19_xfrwg")
+highlight_color = Color(0.55, 0.85, 0.95, 1)
+
+[node name="CaracolPowerup" type="Node" parent="OnTheGround/LearnHumPowerup" unique_id=777444001]
+script = ExtResource("18_carjuice")
+
+[node name="ExitDoor" parent="OnTheGround" unique_id=1860367584 instance=ExtResource("17_3jfga")]
+position = Vector2(1179, 386)
+
+[node name="HumLever" parent="OnTheGround" unique_id=37452001 node_paths=PackedStringArray("targets") instance=ExtResource("18_jy315")]
+position = Vector2(1122, 560)
+targets = [NodePath("../ExitDoor")]
+
+[node name="FenceSpool1" parent="OnTheGround" unique_id=875786004 instance=ExtResource("2_e5s83")]
+position = Vector2(962, 497)
+scale = Vector2(1, 0.9882861)
+
+[node name="FenceSpool2" parent="OnTheGround" unique_id=2119152469 instance=ExtResource("2_e5s83")]
+position = Vector2(995, 452)
+scale = Vector2(1, 0.9882861)
+
+[node name="FenceSpool3" parent="OnTheGround" unique_id=1300489350 instance=ExtResource("2_e5s83")]
+position = Vector2(1032, 423)
+scale = Vector2(1, 0.9882861)
+
+[node name="FenceSpool4" parent="OnTheGround" unique_id=360150545 instance=ExtResource("2_e5s83")]
+position = Vector2(1075, 405)
+scale = Vector2(1, 0.9882861)
+
+[node name="FenceSpool5" parent="OnTheGround" unique_id=876608169 instance=ExtResource("2_e5s83")]
+position = Vector2(1122, 399)
+scale = Vector2(1, 0.9882861)
+
 [node name="Camera2D" type="Camera2D" parent="." unique_id=562750652]
 position = Vector2(665, 400)
 zoom = Vector2(1.2, 1.2)
@@ -353,24 +391,6 @@ limit_top = -131
 limit_right = 1351
 limit_bottom = 669
 editor_draw_limits = true
-
-[node name="AbilityExit" type="Area2D" parent="." unique_id=777222333]
-position = Vector2(1205, 385)
-script = ExtResource("16_exit")
-next_scene = "res://scenes/quests/lore_quests/quest_004/01_dream_threshold/the_golden_meadow.tscn"
-
-[node name="CollisionShape2D" type="CollisionShape2D" parent="AbilityExit" unique_id=777222334]
-position = Vector2(-30, -29)
-shape = SubResource("RectangleShape2D_exit")
-
-[node name="LearnHumPowerup" parent="." unique_id=297202740 instance=ExtResource("13_d8brw")]
-position = Vector2(987, 222)
-ability = 2
-sprite_frames = ExtResource("19_xfrwg")
-highlight_color = Color(0.55, 0.85, 0.95, 1)
-
-[node name="CaracolPowerup" type="Node" parent="LearnHumPowerup" unique_id=777444001]
-script = ExtResource("18_carjuice")
 
 [node name="Walls" type="StaticBody2D" parent="." unique_id=777444002]
 collision_layer = 16
@@ -396,3 +416,11 @@ shape = SubResource("RectangleShape2D_wallV")
 script = ExtResource("20_tkt3q")
 stream = ExtResource("21_q8elv")
 metadata/_custom_type_script = "uid://c8405c212rbn6"
+
+[node name="Teleporter" parent="." unique_id=1779636661 instance=ExtResource("21_xfrwg")]
+position = Vector2(1225, 385)
+next_scene = "uid://c2liynut0aooy"
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Teleporter" unique_id=387551902]
+position = Vector2(0, -29)
+shape = SubResource("RectangleShape2D_uuhi1")
