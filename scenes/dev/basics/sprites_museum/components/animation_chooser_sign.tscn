@@ -1,0 +1,53 @@
+[gd_scene format=3 uid="uid://dp2haelsl50go"]
+
+[ext_resource type="Script" uid="uid://bh26osgvu34ly" path="res://scenes/dev/basics/sprites_museum/components/animation_chooser_sign.gd" id="1_hxojn"]
+[ext_resource type="Texture2D" uid="uid://cq5l1xle30ch7" path="res://assets/third_party/tiny-swords/Deco/17.png" id="2_ouyba"]
+[ext_resource type="Script" uid="uid://du8wfijr35r35" path="res://scenes/game_elements/props/interact_area/interact_area.gd" id="3_ouyba"]
+[ext_resource type="Script" uid="uid://edcifob4jc4s" path="res://scenes/game_logic/talk_behavior.gd" id="4_issvy"]
+[ext_resource type="Resource" uid="uid://dd83ue47cwjru" path="res://scenes/dev/basics/sprites_museum/components/animation_chooser_sign.dialogue" id="5_dlg"]
+
+[sub_resource type="CapsuleShape2D" id="CapsuleShape2D_cb2ey"]
+radius = 12.0
+height = 50.0
+
+[sub_resource type="CircleShape2D" id="CircleShape2D_85li6"]
+radius = 80.0
+
+[node name="AnimationChooserSign" type="Node2D" unique_id=1579530966]
+script = ExtResource("1_hxojn")
+
+[node name="Appearance" type="Sprite2D" parent="." unique_id=1364985273]
+unique_name_in_owner = true
+texture = ExtResource("2_ouyba")
+offset = Vector2(0, -30)
+hframes = 4
+
+[node name="Collider" type="StaticBody2D" parent="." unique_id=882843758]
+collision_layer = 16
+collision_mask = 0
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Collider" unique_id=505297847]
+rotation = -1.57079
+shape = SubResource("CapsuleShape2D_cb2ey")
+debug_color = Color(0.6, 0.545, 0, 0.42)
+
+[node name="InteractArea" type="Area2D" parent="." unique_id=822142860 node_paths=PackedStringArray("marker")]
+collision_layer = 32
+collision_mask = 0
+script = ExtResource("3_ouyba")
+marker = NodePath("../Marker2D")
+action_text = "Animations"
+metadata/_custom_type_script = "uid://du8wfijr35r35"
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="InteractArea" unique_id=966380620]
+shape = SubResource("CircleShape2D_85li6")
+debug_color = Color(0.6, 0.545, 0, 0.42)
+
+[node name="Marker2D" type="Marker2D" parent="." unique_id=436027463]
+position = Vector2(0, -80)
+
+[node name="TalkBehavior" type="Node" parent="." unique_id=1497237599 node_paths=PackedStringArray("interact_area")]
+script = ExtResource("4_issvy")
+dialogue = ExtResource("5_dlg")
+interact_area = NodePath("../InteractArea")
+metadata/_custom_type_script = "uid://edcifob4jc4s"
