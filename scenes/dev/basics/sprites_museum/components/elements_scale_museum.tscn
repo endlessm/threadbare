@@ -1,4 +1,4 @@
-[gd_scene format=3 uid="uid://cm88m1ynn3mp0"]
+[gd_scene format=4 uid="uid://cm88m1ynn3mp0"]
 
 [ext_resource type="Texture2D" uid="uid://caajyl18koevp" path="res://scenes/game_elements/props/decoration/hiding_mushroom/components/Mushroom_Idle.png" id="2_gqoln"]
 [ext_resource type="Texture2D" uid="uid://b65dg7i548oip" path="res://scenes/game_elements/props/decoration/books/components/Books_1.png" id="2_jwcoy"]
@@ -9,6 +9,12 @@
 [ext_resource type="Texture2D" uid="uid://wp4gcho1a4bn" path="res://scenes/game_elements/characters/components/assets/elder_idle.png" id="7_1jyb6"]
 [ext_resource type="Texture2D" uid="uid://dyf1kgdf0ovtj" path="res://scenes/game_elements/props/buildings/house/components/patchwork_house_whole_1_blue.png" id="8_f4mxb"]
 [ext_resource type="Texture2D" uid="uid://dc4nuj702f442" path="res://scenes/game_elements/props/tree/components/Tree_Patches_Green.png" id="9_hjmsw"]
+[ext_resource type="Script" uid="uid://dd58aty1bmx1g" path="res://scenes/game_elements/props/tileomatic/tileomatic.gd" id="10_qawiv"]
+[ext_resource type="TileSet" uid="uid://bdc7ucso7bx0s" path="res://tiles/shadows.tres" id="11_257yo"]
+[ext_resource type="TileSet" uid="uid://b778cuoftt88r" path="res://tiles/elevation_2.tres" id="12_plboe"]
+[ext_resource type="PackedScene" uid="uid://iu2q66clupc6" path="res://scenes/game_elements/characters/player/player.tscn" id="13_bavl4"]
+[ext_resource type="SpriteFrames" uid="uid://dtoylirwywk0j" path="res://scenes/game_elements/characters/components/sprite_frames/storyweaver_blue.tres" id="14_xpke3"]
+[ext_resource type="PackedScene" uid="uid://0ull24fvmhwk" path="res://scenes/game_elements/props/teleporter/teleporter.tscn" id="15_257yo"]
 
 [sub_resource type="GDScript" id="GDScript_hjmsw"]
 script/source = "# SPDX-FileCopyrightText: The Threadbare Authors
@@ -23,11 +29,11 @@ func _ready() -> void:
 	label.text = \"%d\" % int(abs(node.position.y))
 "
 
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_plboe"]
+size = Vector2(64, 128)
+
 [node name="ElementsScaleMuseum" type="Node2D" unique_id=1035496282]
 metadata/_edit_horizontal_guides_ = [-43.0, -46.0, -56.0, -81.0, -86.0, -99.0, -129.0, -187.0]
-
-[node name="Camera2D" type="Camera2D" parent="." unique_id=583967501]
-position = Vector2(394, -106)
 
 [node name="Lines" type="Node2D" parent="." unique_id=274557310]
 
@@ -222,3 +228,37 @@ texture = ExtResource("8_f4mxb")
 position = Vector2(746, -95)
 texture = ExtResource("9_hjmsw")
 hframes = 6
+
+[node name="TileMapLayers" type="Node2D" parent="." unique_id=1069997526 node_paths=PackedStringArray("elevation_shadows", "elevation")]
+script = ExtResource("10_qawiv")
+elevation_shadows = NodePath("Shadows")
+elevation = NodePath("Elevation")
+
+[node name="Shadows" type="TileMapLayer" parent="TileMapLayers" unique_id=1290835804]
+tile_map_data = PackedByteArray("AAAQAAAAAAAAAAAAAAD//wQAAAAAAAAAAAD8/wAAAAAAAAAAAAD///j/AAAAAAAAAAD8//j/AAAAAAAAAAD8//n/AAAAAAAAAAD8//r/AAAAAAAAAAD8//v/AAAAAAAAAAD8//z/AAAAAAAAAAD8//3/AAAAAAAAAAD8/wEAAAAAAAAAAAD8/wIAAAAAAAAAAAD8/wMAAAAAAAAAAAD8/wQAAAAAAAAAAAD9//j/AAAAAAAAAAD9/wQAAAAAAAAAAAD+//j/AAAAAAAAAAD+/wQAAAAAAAAAAAAAAPj/AAAAAAAAAAAAAAQAAAAAAAAAAAABAPj/AAAAAAAAAAABAAQAAAAAAAAAAAACAPj/AAAAAAAAAAACAAQAAAAAAAAAAAADAPj/AAAAAAAAAAADAAQAAAAAAAAAAAAEAPj/AAAAAAAAAAAEAAQAAAAAAAAAAAAFAPj/AAAAAAAAAAAFAAQAAAAAAAAAAAAGAPj/AAAAAAAAAAAGAAQAAAAAAAAAAAAHAPj/AAAAAAAAAAAHAAQAAAAAAAAAAAAIAPj/AAAAAAAAAAAIAAQAAAAAAAAAAAAJAPj/AAAAAAAAAAAJAAQAAAAAAAAAAAAKAPj/AAAAAAAAAAAKAAQAAAAAAAAAAAALAPj/AAAAAAAAAAALAAQAAAAAAAAAAAAMAPj/AAAAAAAAAAAMAAQAAAAAAAAAAAANAPj/AAAAAAAAAAANAAQAAAAAAAAAAAAOAPj/AAAAAAAAAAAOAAQAAAAAAAAAAAAPAPj/AAAAAAAAAAAPAAQAAAAAAAAAAAAQAPj/AAAAAAAAAAAQAPn/AAAAAAAAAAAQAPr/AAAAAAAAAAAQAPv/AAAAAAAAAAAQAPz/AAAAAAAAAAAQAP3/AAAAAAAAAAAQAP7/AAAAAAAAAAAQAP//AAAAAAAAAAAQAAEAAAAAAAAAAAAQAAIAAAAAAAAAAAAQAAMAAAAAAAAAAAAQAAQAAAAAAAAAAAA=")
+tile_set = ExtResource("11_257yo")
+
+[node name="Elevation" type="TileMapLayer" parent="TileMapLayers" unique_id=294793023]
+tile_map_data = PackedByteArray("AAD//wMABAABAAQAAAAQAP//BAADAAEAAAD8//f/BAAAAAAAAAD8//j/BAADAAEAAAD8//n/BAADAAEAAAD8//r/BAADAAEAAAD8//v/BAADAAEAAAD8//z/BAADAAIAAAD8////BAADAAAAAAD8/wAABAADAAEAAAD8/wEABAADAAEAAAD8/wIABAADAAEAAAD8/wMABAAAAAIAAAD9//f/BAABAAQAAAD9/wMABAABAAQAAAD+//f/BAABAAQAAAD+/wMABAABAAQAAAD///f/BAABAAQAAAAAAPf/BAABAAQAAAAAAAMABAABAAQAAAABAPf/BAABAAQAAAABAAMABAABAAQAAAACAPf/BAABAAQAAAACAAMABAABAAQAAAADAPf/BAABAAQAAAADAAMABAABAAQAAAAEAPf/BAABAAQAAAAEAAMABAABAAQAAAAFAPf/BAABAAQAAAAFAAMABAABAAQAAAAGAPf/BAABAAQAAAAGAAMABAABAAQAAAAHAPf/BAABAAQAAAAHAAMABAABAAQAAAAIAPf/BAABAAQAAAAIAAMABAABAAQAAAAJAPf/BAABAAQAAAAJAAMABAABAAQAAAAKAPf/BAABAAQAAAAKAAMABAABAAQAAAALAPf/BAABAAQAAAALAAMABAABAAQAAAAMAPf/BAABAAQAAAAMAAMABAABAAQAAAANAPf/BAABAAQAAAANAAMABAABAAQAAAAOAPf/BAABAAQAAAAOAAMABAABAAQAAAAPAPf/BAABAAQAAAAPAAMABAABAAQAAAAQAPf/BAACAAAAAAAQAPj/BAADAAEAAAAQAPn/BAADAAEAAAAQAPr/BAADAAEAAAAQAPv/BAADAAEAAAAQAPz/BAADAAEAAAAQAP3/BAADAAEAAAAQAP7/BAADAAEAAAAQAAAABAADAAEAAAAQAAEABAADAAEAAAAQAAIABAADAAEAAAAQAAMABAACAAIAAAA=")
+tile_set = ExtResource("12_plboe")
+
+[node name="OnTheGround" type="Node2D" parent="." unique_id=2036970985]
+y_sort_enabled = true
+
+[node name="Player" parent="OnTheGround" unique_id=296354958 instance=ExtResource("13_bavl4")]
+position = Vector2(-168, -88)
+player_name = "StoryWeaver"
+sprite_frames = ExtResource("14_xpke3")
+
+[node name="Camera2D" type="Camera2D" parent="." unique_id=583967501]
+position = Vector2(416, -120)
+
+[node name="MuseumTeleporter" parent="." unique_id=1779636661 instance=ExtResource("15_257yo")]
+position = Vector2(-256, -96)
+next_scene = "uid://ipnr043rofrx"
+spawn_point_path = NodePath("BackFromScales")
+enter_transition = 2
+exit_transition = 2
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="MuseumTeleporter" unique_id=435493017]
+shape = SubResource("RectangleShape2D_plboe")
