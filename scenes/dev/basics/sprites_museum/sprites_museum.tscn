@@ -127,6 +127,7 @@
 [ext_resource type="SpriteFrames" uid="uid://tr0kapmyv2fs" path="res://scenes/game_elements/props/button_item/components/button_shadow.tres" id="button_shadow_sprite_frames"]
 [ext_resource type="SpriteFrames" uid="uid://hualwkcq77p0" path="res://scenes/game_elements/props/button_item/components/button_yellow.tres" id="button_yellow_sprite_frames"]
 [ext_resource type="SpriteFrames" uid="uid://bg5lo6fu776x2" path="res://scenes/game_elements/props/decoration/crops/components/carrot_spriteframes.tres" id="carrot_spriteframes"]
+[ext_resource type="SpriteFrames" uid="uid://caou2u7vffhei" path="res://scenes/game_elements/characters/npcs/cat/components/cat.tres" id="cat"]
 [ext_resource type="Texture2D" uid="uid://boeaxk35yjpwl" path="res://scenes/game_elements/props/door/components/door_closed.png" id="door_closed"]
 [ext_resource type="Texture2D" uid="uid://din75lkjrd6qb" path="res://scenes/game_elements/props/door/components/door_horizontal_close.png" id="door_horizontal_close"]
 [ext_resource type="Texture2D" uid="uid://85gs12sancdu" path="res://scenes/game_elements/props/door/components/door_horizontal_open.png" id="door_horizontal_open"]
@@ -150,6 +151,12 @@
 [ext_resource type="Texture2D" uid="uid://blp7lsvxltas7" path="res://assets/first_party/wildlife/wonderwing/flower_2.png" id="flower_2"]
 [ext_resource type="Texture2D" uid="uid://cv0dk1gewphib" path="res://assets/first_party/wildlife/wonderwing/flower_3.png" id="flower_3"]
 [ext_resource type="Texture2D" uid="uid://bicjm7kbinmhh" path="res://assets/first_party/wildlife/wonderwing/flower_4.png" id="flower_4"]
+[ext_resource type="SpriteFrames" uid="uid://d2dsg4hqcnbv7" path="res://scenes/game_elements/characters/npcs/npc_prop/sprite_frames/fray_axeman.tres" id="fray_axeman"]
+[ext_resource type="SpriteFrames" uid="uid://cuotsfr5carii" path="res://scenes/game_elements/characters/npcs/npc_prop/sprite_frames/fray_hammerman.tres" id="fray_hammerman"]
+[ext_resource type="SpriteFrames" uid="uid://cntyc07xhpu0k" path="res://scenes/game_elements/characters/npcs/npc_prop/sprite_frames/fray_idle_blue.tres" id="fray_idle_blue"]
+[ext_resource type="SpriteFrames" uid="uid://cpm5o35ede3qs" path="res://scenes/game_elements/characters/npcs/npc_prop/sprite_frames/fray_idle_purple.tres" id="fray_idle_purple"]
+[ext_resource type="SpriteFrames" uid="uid://dnswfspgfmqo5" path="res://scenes/game_elements/characters/npcs/npc_prop/sprite_frames/fray_idle_red.tres" id="fray_idle_red"]
+[ext_resource type="SpriteFrames" uid="uid://cy47injh7y40w" path="res://scenes/game_elements/characters/npcs/npc_prop/sprite_frames/fray_idle_yellow.tres" id="fray_idle_yellow"]
 [ext_resource type="SpriteFrames" uid="uid://dr08c1mmcybvn" path="res://scenes/game_elements/characters/components/sprite_frames/girl_with_button.tres" id="girl_with_button"]
 [ext_resource type="SpriteFrames" uid="uid://xuw3tderjceg" path="res://scenes/game_elements/props/health_item/components/health_item.tres" id="health_item"]
 [ext_resource type="SpriteFrames" uid="uid://cxars4l8nnpky" path="res://scenes/game_elements/props/decoration/hiding_mushroom/components/hiding_mushroom.tres" id="hiding_mushroom_sprite_frames"]
@@ -1270,20 +1277,57 @@ position = Vector2(560, 266)
 sprite_frames = ExtResource("elder2")
 animation = &"idle"
 
-[node name="EldersRoom2" type="Node2D" parent="." unique_id=1894862251]
+[node name="NPCsRoom" type="Node2D" parent="." unique_id=1894862251]
 position = Vector2(0, 1536)
 metadata/_edit_lock_ = true
 
-[node name="Elders" type="Node2D" parent="EldersRoom2" unique_id=997379479]
+[node name="NPCs" type="Node2D" parent="NPCsRoom" unique_id=997379479]
 
-[node name="AnimatedSprite2D" type="AnimatedSprite2D" parent="EldersRoom2/Elders" unique_id=1240475228]
-position = Vector2(528, 352)
+[node name="AnimatedSprite2D" type="AnimatedSprite2D" parent="NPCsRoom/NPCs" unique_id=1240475228]
+position = Vector2(448, 256)
 sprite_frames = ExtResource("monk")
 animation = &"idle"
 
-[node name="AnimatedSprite2D2" type="AnimatedSprite2D" parent="EldersRoom2/Elders" unique_id=1035570729]
-position = Vector2(688, 352)
+[node name="AnimatedSprite2D2" type="AnimatedSprite2D" parent="NPCsRoom/NPCs" unique_id=1035570729]
+position = Vector2(608, 256)
 sprite_frames = ExtResource("girl_with_button")
+animation = &"idle"
+
+[node name="Cat" type="AnimatedSprite2D" parent="NPCsRoom/NPCs" unique_id=1643368833]
+position = Vector2(768, 256)
+sprite_frames = ExtResource("cat")
+animation = &"idle"
+
+[node name="FrayNPCs" type="Node2D" parent="NPCsRoom" unique_id=461778858]
+
+[node name="BlueIdle" type="AnimatedSprite2D" parent="NPCsRoom/FrayNPCs" unique_id=774561314]
+position = Vector2(208, 504)
+sprite_frames = ExtResource("fray_idle_blue")
+animation = &"idle"
+
+[node name="YellowIdle" type="AnimatedSprite2D" parent="NPCsRoom/FrayNPCs" unique_id=250316827]
+position = Vector2(368, 504)
+sprite_frames = ExtResource("fray_idle_yellow")
+animation = &"idle"
+
+[node name="RedIdle" type="AnimatedSprite2D" parent="NPCsRoom/FrayNPCs" unique_id=1932783944]
+position = Vector2(528, 504)
+sprite_frames = ExtResource("fray_idle_red")
+animation = &"idle"
+
+[node name="PurpleIdle" type="AnimatedSprite2D" parent="NPCsRoom/FrayNPCs" unique_id=1179013605]
+position = Vector2(688, 504)
+sprite_frames = ExtResource("fray_idle_purple")
+animation = &"idle"
+
+[node name="Axeman" type="AnimatedSprite2D" parent="NPCsRoom/FrayNPCs" unique_id=2108978165]
+position = Vector2(848, 504)
+sprite_frames = ExtResource("fray_axeman")
+animation = &"idle"
+
+[node name="Hammerman" type="AnimatedSprite2D" parent="NPCsRoom/FrayNPCs" unique_id=1767687991]
+position = Vector2(1008, 504)
+sprite_frames = ExtResource("fray_hammerman")
 animation = &"idle"
 
 [node name="KnitWitchesRoom" type="Node2D" parent="." unique_id=292242717]
@@ -1985,7 +2029,7 @@ metadata/_custom_type_script = "uid://bd046eokvcnu2"
 [node name="Sign" parent="OnTheGround" unique_id=1579530966 instance=ExtResource("224_64ky7")]
 position = Vector2(560, 672)
 direction = 3
-text = "Elders and KnitWitches"
+text = "Elders, KnitWitches and other NPCs"
 
 [node name="Sign2" parent="OnTheGround" unique_id=1085202971 instance=ExtResource("224_64ky7")]
 position = Vector2(64, 368)
@@ -2035,7 +2079,7 @@ animated_sprites = [NodePath("../../StoryWeaversRoom/StoryWeavers/AnimatedSprite
 
 [node name="AnimationChooserSign9" parent="OnTheGround" unique_id=642477980 node_paths=PackedStringArray("animated_sprites") instance=ExtResource("225_sx674")]
 position = Vector2(64, 1664)
-animated_sprites = [NodePath("../../EldersRoom2/Elders/AnimatedSprite2D"), NodePath("../../EldersRoom2/Elders/AnimatedSprite2D2")]
+animated_sprites = [NodePath("../../NPCsRoom/NPCs/AnimatedSprite2D"), NodePath("../../NPCsRoom/NPCs/AnimatedSprite2D2"), NodePath("../../NPCsRoom/FrayNPCs/BlueIdle"), NodePath("../../NPCsRoom/FrayNPCs/YellowIdle"), NodePath("../../NPCsRoom/FrayNPCs/RedIdle"), NodePath("../../NPCsRoom/FrayNPCs/PurpleIdle"), NodePath("../../NPCsRoom/FrayNPCs/Axeman"), NodePath("../../NPCsRoom/FrayNPCs/Hammerman"), NodePath("../../NPCsRoom/NPCs/Cat")]
 
 [node name="AnimationChooserSign10" parent="OnTheGround" unique_id=1513300299 node_paths=PackedStringArray("animated_sprites") instance=ExtResource("225_sx674")]
 position = Vector2(-2496, 128)
