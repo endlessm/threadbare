@@ -40,6 +40,20 @@ func _unhandled_input(_event: InputEvent) -> void:
 		repelling = false
 
 
+func _notification(what: int) -> void:
+	# When the game pauses, or the repel is disabled through its process mode,
+	# the release of the input action goes elsewhere.
+	if what == NOTIFICATION_PAUSED and player_controlled:
+		repelling = false
+
+
+func _process(_delta: float) -> void:
+	# Another node may have handled the release of the input action, like a
+	# dialogue that started while it was held.
+	if repelling and player_controlled and not Input.is_action_pressed(input_action):
+		repelling = false
+
+
 func repel_once() -> void:
 	repelling = true
 	repelling = false

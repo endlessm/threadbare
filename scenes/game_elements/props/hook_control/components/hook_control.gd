@@ -187,7 +187,9 @@ func _handle_touch(event: InputEvent) -> void:
 		if event.index == _touch_index:
 			_aim_with_swipe(event.position)
 	elif event.pressed:
-		if _touch_index != -1:
+		# A press from the finger being followed means its release was missed,
+		# for example because a dialogue handled it. Follow it again.
+		if _touch_index != -1 and event.index != _touch_index:
 			return
 		_touch_index = event.index
 		_touch_start_position = event.position
@@ -325,11 +327,8 @@ func _set_state(new_state: State) -> void:
 	match state:
 		State.DISABLED:
 			rotation = 0
-			pressing_throw_action = false
-			throw_failed_while_pressing = false
-			# A disabled control doesn't get the touch release.
-			_touch_index = -1
-			_touch_throw_requested = false
+			# A disabled control doesn't get the releases.
+			_forget_held_input()
 			clear_pointing_at_area()
 		State.AIMING_PAUSED:
 			clear_pointing_at_area()
@@ -344,14 +343,27 @@ func _set_state(new_state: State) -> void:
 func _set_player_controlled(new_value: bool) -> void:
 	player_controlled = new_value
 	if not player_controlled:
-		pressing_throw_action = false
-		throw_failed_while_pressing = false
-		_touch_index = -1
-		_touch_throw_requested = false
+		_forget_held_input()
 	if not is_node_ready():
 		return
 	_update_input_processing()
 	_update_mouse_hold()
+
+
+## Forget the throw action and the finger being held. Call it when the control
+## stops getting input, since it won't get their releases.
+func _forget_held_input() -> void:
+	pressing_throw_action = false
+	throw_failed_while_pressing = false
+	_touch_index = -1
+	_touch_throw_requested = false
+
+
+func _notification(what: int) -> void:
+	# When the game pauses, or the control is disabled through its process mode,
+	# the releases go elsewhere.
+	if what == NOTIFICATION_PAUSED:
+		_forget_held_input()
 
 
 func _update_input_processing() -> void:
@@ -403,6 +415,11 @@ func _update_mouse_hold() -> void:
 func _process(_delta: float) -> void:
 	if state == State.DISABLED:
 		return
+	# Another node may have handled the release of the throw action, like a
+	# dialogue that started while it was held.
+	if pressing_throw_action and not Input.is_action_pressed(&"throw"):
+		pressing_throw_action = false
+		throw_failed_while_pressing = false
 	# The angle is global, so set the global rotation. Otherwise it would point
 	# the other way in a mirrored parent, like a character with a negative scale.
 	global_rotation = _get_hook_angle()
