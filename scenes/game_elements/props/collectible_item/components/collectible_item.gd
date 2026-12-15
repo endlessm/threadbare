@@ -97,8 +97,9 @@ func _set_item(new_value: InventoryItem) -> void:
 		return
 
 	sprite_2d.texture = item.world_texture
-	tail.play(item.type_name())
-	highlight.play(&"Default")
+	tail.sprite_frames = item.tail_sprite_frames
+	tail.play(&"default")
+	highlight.play(&"default")
 
 	interact_area.action_text = (tr("Collect %s") % item.type_name() if item else tr("Collect"))
 

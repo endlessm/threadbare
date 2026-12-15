@@ -110,7 +110,7 @@ func _update_glow() -> void:
 		return
 	barrel_glow.visible = glowing
 	if glowing:
-		barrel_glow.play(&"glowing")
+		barrel_glow.play(&"default")
 
 
 ## Increment the amount and play an animation. If completed, also play the completed
