@@ -111,7 +111,6 @@
 [ext_resource type="Texture2D" uid="uid://1qo8s4w7n11i" path="res://scenes/game_elements/props/repellable_ball/components/ball-shadow.png" id="ball_shadow"]
 [ext_resource type="SpriteFrames" uid="uid://cql0h6utsuuar" path="res://scenes/game_elements/props/decoration/crops/components/barley_spriteframes.tres" id="barley_spriteframes"]
 [ext_resource type="SpriteFrames" uid="uid://ch0p31t4upx7w" path="res://scenes/game_elements/props/filling_barrel/components/barrel_cracks.tres" id="barrel_cracks"]
-[ext_resource type="Texture2D" uid="uid://brranfy51i56n" path="res://scenes/game_elements/props/filling_barrel/components/barrel_glow.png" id="barrel_glow"]
 [ext_resource type="SpriteFrames" uid="uid://7yx2vrxg6ytx" path="res://scenes/game_elements/props/decoration/bush/components/bush_spriteframes_blue_large.tres" id="bush_spriteframes_blue_large"]
 [ext_resource type="SpriteFrames" uid="uid://c4da2w5tt3u7j" path="res://scenes/game_elements/props/decoration/bush/components/bush_spriteframes_blue_small.tres" id="bush_spriteframes_blue_small"]
 [ext_resource type="SpriteFrames" uid="uid://dm5jcge3jb7p1" path="res://scenes/game_elements/props/decoration/bush/components/bush_spriteframes_green_large.tres" id="bush_spriteframes_green_large"]
@@ -318,6 +317,7 @@
 [ext_resource type="Texture2D" uid="uid://6bf8rum68wq3" path="res://assets/first_party/collectibles/world_imagination.png" id="world_imagination"]
 [ext_resource type="Texture2D" uid="uid://5wscjc8yqqts" path="res://assets/first_party/collectibles/world_memory.png" id="world_memory"]
 [ext_resource type="Texture2D" uid="uid://cepg1o3ihp055" path="res://assets/first_party/collectibles/world_spirit.png" id="world_spirit"]
+[ext_resource type="SpriteFrames" uid="uid://rdw5dyotpvu3" path="res://scenes/game_elements/props/filling_barrel/components/barrel_glow.tres" id="barrel_glow_sprite_frames"]
 
 [sub_resource type="AtlasTexture" id="AtlasTexture_hiding_mushroom_kbtpn"]
 atlas = ExtResource("Mushroom_Hiding")
@@ -432,77 +432,6 @@ animations = [{
 }],
 "loop": 0,
 "name": &"reveal",
-"speed": 10.0
-}]
-
-[sub_resource type="AtlasTexture" id="SpriteFrames_barrel_glow_AtlasTexture_ho6qg"]
-atlas = ExtResource("barrel_glow")
-region = Rect2(0, 0, 128, 128)
-
-[sub_resource type="AtlasTexture" id="SpriteFrames_barrel_glow_AtlasTexture_ig56r"]
-atlas = ExtResource("barrel_glow")
-region = Rect2(128, 0, 128, 128)
-
-[sub_resource type="AtlasTexture" id="SpriteFrames_barrel_glow_AtlasTexture_ompl8"]
-atlas = ExtResource("barrel_glow")
-region = Rect2(256, 0, 128, 128)
-
-[sub_resource type="AtlasTexture" id="SpriteFrames_barrel_glow_AtlasTexture_0a20k"]
-atlas = ExtResource("barrel_glow")
-region = Rect2(384, 0, 128, 128)
-
-[sub_resource type="AtlasTexture" id="SpriteFrames_barrel_glow_AtlasTexture_2evyj"]
-atlas = ExtResource("barrel_glow")
-region = Rect2(512, 0, 128, 128)
-
-[sub_resource type="AtlasTexture" id="SpriteFrames_barrel_glow_AtlasTexture_i2u8c"]
-atlas = ExtResource("barrel_glow")
-region = Rect2(640, 0, 128, 128)
-
-[sub_resource type="AtlasTexture" id="SpriteFrames_barrel_glow_AtlasTexture_fc6b6"]
-atlas = ExtResource("barrel_glow")
-region = Rect2(768, 0, 128, 128)
-
-[sub_resource type="AtlasTexture" id="SpriteFrames_barrel_glow_AtlasTexture_haw5m"]
-atlas = ExtResource("barrel_glow")
-region = Rect2(896, 0, 128, 128)
-
-[sub_resource type="AtlasTexture" id="SpriteFrames_barrel_glow_AtlasTexture_j04m1"]
-atlas = ExtResource("barrel_glow")
-region = Rect2(1024, 0, 128, 128)
-
-[sub_resource type="SpriteFrames" id="SpriteFrames_barrel_glow"]
-animations = [{
-"frames": [{
-"duration": 1.0,
-"texture": SubResource("SpriteFrames_barrel_glow_AtlasTexture_ho6qg")
-}, {
-"duration": 1.0,
-"texture": SubResource("SpriteFrames_barrel_glow_AtlasTexture_ig56r")
-}, {
-"duration": 1.0,
-"texture": SubResource("SpriteFrames_barrel_glow_AtlasTexture_ompl8")
-}, {
-"duration": 1.0,
-"texture": SubResource("SpriteFrames_barrel_glow_AtlasTexture_0a20k")
-}, {
-"duration": 1.0,
-"texture": SubResource("SpriteFrames_barrel_glow_AtlasTexture_2evyj")
-}, {
-"duration": 1.0,
-"texture": SubResource("SpriteFrames_barrel_glow_AtlasTexture_i2u8c")
-}, {
-"duration": 1.0,
-"texture": SubResource("SpriteFrames_barrel_glow_AtlasTexture_fc6b6")
-}, {
-"duration": 1.0,
-"texture": SubResource("SpriteFrames_barrel_glow_AtlasTexture_haw5m")
-}, {
-"duration": 1.0,
-"texture": SubResource("SpriteFrames_barrel_glow_AtlasTexture_j04m1")
-}],
-"loop": 1,
-"name": &"glowing",
 "speed": 10.0
 }]
 
@@ -1287,8 +1216,7 @@ animation = &"filling"
 
 [node name="BarrelGlow" type="AnimatedSprite2D" parent="PropsRoom/Barrels" unique_id=2139810825]
 position = Vector2(354, 128)
-sprite_frames = SubResource("SpriteFrames_barrel_glow")
-animation = &"glowing"
+sprite_frames = ExtResource("barrel_glow_sprite_frames")
 
 [node name="BarrelCracks" type="AnimatedSprite2D" parent="PropsRoom/Barrels" unique_id=721425613]
 position = Vector2(484, 128)
