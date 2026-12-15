@@ -14,6 +14,8 @@ enum ItemType {
 @export var color: Color
 @export var hud_texture: Texture2D
 @export var world_texture: Texture2D
+## The animated thread tail shown next to the [member world_texture] in the world.
+@export var tail_sprite_frames: SpriteFrames
 
 
 # TODO: can we eliminate this?
