@@ -117,20 +117,17 @@ func _update_dialogue_cue(_item: TaggedItem = null) -> void:
 
 func _on_interaction_ended() -> void:
 	if chosen_quest is ExternalQuest:
-		# It opens in the browser, without starting here.
+		if ExternalQuestPlayer.enabled:
+			# Seamless solution: the quest plays in an iframe on top of this
+			# game. Otherwise it opens in the browser, without starting here.
+			_set_quest(chosen_quest)
 		var quest_player := ExternalQuestPlayer.new()
 		quest_player.quest = chosen_quest
 		chosen_quest = null
 		add_child(quest_player)
 	elif chosen_quest:
 		interact_area.disabled = true
-		GameState.set_quest(chosen_quest)
-
-		var current_scene := get_tree().current_scene
-		GameState.quest.abandon_scene_path = current_scene.scene_file_path
-		GameState.quest.abandon_spawn_point = (
-			current_scene.get_path_to(abandon_point) if abandon_point else ^""
-		)
+		_set_quest(chosen_quest)
 
 		if restart and chosen_quest.resource_path in GameState.global.suspended_quests:
 			GameState.global.suspended_quests.erase(chosen_quest.resource_path)
@@ -151,6 +148,17 @@ func _on_interaction_ended() -> void:
 				Transition.Effect.FADE,
 			)
 		chosen_quest = null
+
+
+## Set [param quest] as the current quest, coming back to this Elder if the
+## player abandons it.
+func _set_quest(quest: Quest) -> void:
+	GameState.set_quest(quest)
+	var current_scene := get_tree().current_scene
+	GameState.quest.abandon_scene_path = current_scene.scene_file_path
+	GameState.quest.abandon_spawn_point = (
+		current_scene.get_path_to(abandon_point) if abandon_point else ^""
+	)
 
 
 func _on_frame_changed() -> void:
