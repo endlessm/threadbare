@@ -21,6 +21,11 @@ extends Node
 ## [br]3. When the StoryQuest returns, it removes the iframe, applies the
 ##    settings and the threads that the StoryQuest returned, and fades in.
 ## [br][br]
+## If the player abandons the quest from the pause menu of the StoryQuest, it's
+## suspended like the other quests, with the state that the StoryQuest returns.
+## Playing it again sends that state back, so the StoryQuest continues there,
+## unless the player chose to restart it.
+## [br][br]
 ## Meanwhile the URL hash shows the quest, so reloading the page plays it
 ## again, see [method SceneSwitcher.set_external_quest_hash].
 ## [br][br]
@@ -245,9 +250,7 @@ func _play_in_frame() -> void:
 	get_tree().paused = true
 	MusicPlayer.paused = true
 	_show_iframe()
-	_send_message(
-		{ "type": SceneSwitcher.EXTERNAL_QUEST_START, "settings": Settings.get_settings_text() }
-	)
+	_send_message(get_start_message())
 
 	var data: Dictionary = await returned
 
@@ -258,16 +261,47 @@ func _play_in_frame() -> void:
 	MusicPlayer.paused = false
 
 
+## Return the message that starts the StoryQuest, with the settings. If the
+## player abandoned the quest before from the pause menu of the StoryQuest, it
+## also has the state that the StoryQuest returned then, so it continues there.
+func get_start_message() -> Dictionary:
+	var message := {
+		"type": SceneSwitcher.EXTERNAL_QUEST_START,
+		"settings": Settings.get_settings_text(),
+	}
+	var suspended_state: SuspendedQuestState = GameState.global.suspended_quests.get(
+		quest.resource_path
+	)
+	if suspended_state and suspended_state.external_state:
+		var suspended: Variant = JSON.parse_string(suspended_state.external_state)
+		if suspended != null:
+			message["suspended"] = suspended
+	return message
+
+
 ## Apply the data of the return message of the StoryQuest: its settings, and
 ## the threads it collected, in the quest inventory. If it didn't complete,
-## abandon the quest.
+## abandon the quest. If the player abandoned it from the pause menu of the
+## StoryQuest, suspend it with the state that the StoryQuest returned, like the
+## other quests, so the player can continue it later from the Storybook.
 func apply_return(data: Dictionary) -> void:
 	var settings_text: Variant = data.get("settings")
 	if settings_text is String:
 		Settings.apply_settings_text(settings_text)
 
+	# A previous suspended state is replaced or, if the quest isn't suspended
+	# again, discarded, like when continuing other quests.
+	GameState.global.suspended_quests.erase(quest.resource_path)
+
 	if not data.get("completed", false):
-		GameState.abandon_quest(false)
+		var suspended: Variant = data.get("suspended")
+		if suspended != null:
+			GameState.abandon_quest(true)
+			var suspended_state := GameState.global.suspended_quests[quest.resource_path]
+			suspended_state.external_state = JSON.stringify(suspended)
+		else:
+			GameState.abandon_quest(false)
+		GameState.save()
 		return
 
 	var returned_inventory := InventoryState.new()
