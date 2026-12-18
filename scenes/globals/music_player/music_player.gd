@@ -16,6 +16,16 @@ extends Node
 ## be kept in sync with the Transitions visual fade duration.
 const FADE_DURATION_SECONDS := 1.0
 
+## Whether the music is paused. It keeps its position, and resumes from there.
+## Setting it only pauses or resumes when the value changes, because on the web
+## resuming music that isn't paused restarts it.
+var paused: bool:
+	get:
+		return background_music_player.stream_paused
+	set(value):
+		if value != background_music_player.stream_paused:
+			background_music_player.stream_paused = value
+
 # If true, the previous BackgroundMusic node has left the tree, and we are
 # expecting a call to play_stream() from a BackgroundMusic in the new scene. If
 # no such call arrives, we will fade out the current music anyway.

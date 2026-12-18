@@ -9,6 +9,11 @@ const _SCENE_PREFIXES = ["res://", "res://scenes/"]
 ## Suffix stripped from path to make it more human-readable
 const _SCENE_SUFFIX = ".tscn"
 
+## URL hash that starts the opening quest from its first scene, as a new game.
+## It doesn't depend on where the quest files are, so another game can start a
+## StoryQuest made with the StoryQuest Kit, see [ExternalQuest].
+const OPENING_QUEST_HASH = "opening-quest"
+
 ## Proxy object for the 'window' DOM object, or null if not running on the web
 var _window: JavaScriptObject
 
@@ -37,7 +42,9 @@ func _ready() -> void:
 ## On the web, load the world indicated by the URL hash, if any.
 func _restore_from_hash() -> void:
 	var url_hash: String = _window.location.hash as String
-	if url_hash:
+	if url_hash == "#" + OPENING_QUEST_HASH:
+		_start_opening_quest()
+	elif url_hash:
 		var path: String = url_hash.right(-1).uri_decode()
 
 		if path.is_relative_path():
@@ -72,6 +79,20 @@ func _restore_from_hash() -> void:
 			change_to_file(path)
 		else:
 			prints("Path", path, "from URL hash", url_hash, "is not a scene; ignoring")
+
+
+## Start [constant ThreadbareProjectSettings.OPENING_QUEST] from its first scene,
+## clearing the game state like starting a new game from the title screen.
+func _start_opening_quest() -> void:
+	var opening_quest := load(
+		ThreadbareProjectSettings.get_setting(ThreadbareProjectSettings.OPENING_QUEST)
+	) as Quest
+	if not opening_quest:
+		push_error("No opening quest to start from the URL hash")
+		return
+	GameState.clear()
+	GameState.set_quest(opening_quest)
+	change_to_file(opening_quest.first_scene)
 
 
 ## On the web, update or clear the URL hash to indicate the current world.

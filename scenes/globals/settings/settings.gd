@@ -16,7 +16,25 @@ const SETTINGS_PATH := "user://settings.cfg"
 
 const META_SECTION := "Meta"
 const VERSION_KEY := "Version"
-const VERSION := 1
+
+## Version of the settings, with semantic versioning: "MAJOR.MINOR.PATCH".
+## [br]- MAJOR: increase it for an incompatible change, like renaming or removing
+## a key, or changing what its values mean. Settings of another major version
+## are discarded, both from the settings file and from another game, see
+## [method apply_settings_text].
+## [br]- MINOR: increase it when adding a key. Settings of another minor version
+## are still applied: a game that doesn't know a key ignores it, and a key that
+## is missing keeps its default. This way a StoryQuest created from an older
+## StoryQuest Kit still receives the settings of the main game.
+## [br]- PATCH: increase it for a compatible fix, like a default value.
+## [br][br]
+## Before semantic versioning, the version was an integer, which counts as the
+## major version. See [method is_compatible_version].
+const VERSION := "1.0.0"
+
+## Name of the query string parameter that carries the settings in the URL of a
+## web build, as made by [method get_settings_text].
+const URL_PARAMETER := "settings"
 
 const VOLUME_SECTION := "Volume"
 
@@ -169,12 +187,13 @@ func _ready() -> void:
 		push_error("Failed to load %s: %s" % [SETTINGS_PATH, err])
 
 	var file_version: Variant = _settings.get_value(META_SECTION, VERSION_KEY, 0)
-	if file_version != VERSION:
+	if not is_compatible_version(file_version):
 		_settings.clear()
 	_settings.set_value(META_SECTION, VERSION_KEY, VERSION)
 
 	_restore_volumes()
 	_restore_locale()
+	_apply_settings_from_url()
 	_load_project_settings_overrides()
 	_set_minimum_window_size()
 
@@ -191,6 +210,82 @@ func _restore_volumes() -> void:
 		_default_volumes[bus] = max_volume_linear
 		var volume_linear: float = _settings.get_value(VOLUME_SECTION, bus, max_volume_linear)
 		_set_volume(bus_idx, clampf(volume_linear, 0.0, max_volume_linear))
+
+
+## Return the major version of [param version], which is a string like
+## [code]"1.2.3"[/code], or an integer from before semantic versioning. Return
+## -1 if it isn't a valid version.
+static func get_major_version(version: Variant) -> int:
+	if version is int:
+		return version
+	if version is not String:
+		return -1
+	var parts := (version as String).split(".")
+	if parts.size() != 3:
+		return -1
+	for part in parts:
+		if not part.is_valid_int() or part.to_int() < 0:
+			return -1
+	return parts[0].to_int()
+
+
+## Return true if settings of [param version] can be used by this game, which
+## is when the major version is the same as in [constant VERSION].
+static func is_compatible_version(version: Variant) -> bool:
+	var major := get_major_version(version)
+	return major != -1 and major == get_major_version(VERSION)
+
+
+## On the web, apply the settings passed in the query string by the game that
+## opened this one, see [ExternalQuest].
+func _apply_settings_from_url() -> void:
+	if not OS.has_feature("web"):
+		return
+	var query := "new URLSearchParams(window.location.search).get('%s')"
+	var settings_text: Variant = JavaScriptBridge.eval(query % URL_PARAMETER)
+	if settings_text is String and settings_text:
+		apply_settings_text(settings_text)
+
+
+## Return the settings as the text of a [ConfigFile], for passing them to
+## another game with [method apply_settings_text].
+func get_settings_text() -> String:
+	return _settings.encode_to_text()
+
+
+## Replace the settings with the ones in [param settings_text], made by
+## [method get_settings_text] in this game or another one, and save them.
+## Settings missing from the text are kept. Text of another major
+## [constant VERSION] is ignored.
+func apply_settings_text(settings_text: String) -> Error:
+	var received := ConfigFile.new()
+	var err := received.parse(settings_text)
+	if err != OK:
+		push_warning("Failed to parse the settings text: ", error_string(err))
+		return err
+	var received_version: Variant = received.get_value(META_SECTION, VERSION_KEY, 0)
+	if not is_compatible_version(received_version):
+		push_warning(
+			"Ignoring settings text of version %s, expected %s" % [received_version, VERSION]
+		)
+		return ERR_INVALID_DATA
+
+	for section in received.get_sections():
+		if section == META_SECTION:
+			continue
+		for key in received.get_section_keys(section):
+			_settings.set_value(section, key, received.get_value(section, key))
+	_save()
+
+	for bus_idx in AudioServer.bus_count:
+		var bus := AudioServer.get_bus_name(bus_idx)
+		var volume_linear: float = _settings.get_value(VOLUME_SECTION, bus, get_max_volume(bus))
+		_set_volume(bus_idx, clampf(volume_linear, 0.0, get_max_volume(bus)))
+	_restore_locale()
+	keyboard_only_changed.emit()
+	touch_controls_changed.emit()
+	left_handed_changed.emit()
+	return OK
 
 
 func _load_project_settings_overrides() -> void:
