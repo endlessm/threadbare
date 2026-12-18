@@ -33,6 +33,25 @@ func get_launch_url(settings_text: String) -> String:
 	)
 
 
+## On the web, return the URL that starts the StoryQuest in an iframe, see
+## [ExternalQuestPlayer]. The settings are passed in a message instead.
+## [br][br]
+## For testing with local servers, the query parameter
+## [code]external_quest_origin[/code] of this page replaces the origin of
+## [member url], like
+## [code]http://127.0.0.1:8060/?external_quest_origin=http://127.0.0.1:8061[/code].
+func get_frame_url() -> String:
+	var frame_url := url.get_slice("#", 0) + "#" + SceneSwitcher.OPENING_QUEST_HASH
+	if not OS.has_feature("web"):
+		return frame_url
+	var query := "new URLSearchParams(window.location.search).get('external_quest_origin')"
+	var origin_override: Variant = JavaScriptBridge.eval(query)
+	if origin_override is not String or not origin_override:
+		return frame_url
+	var parsed: JavaScriptObject = JavaScriptBridge.create_object("URL", frame_url)
+	return str(origin_override) + parsed.pathname + parsed.search + parsed.hash
+
+
 ## Open the web build with the current game settings.
 func open() -> void:
 	var launch_url := get_launch_url(Settings.get_settings_text())
