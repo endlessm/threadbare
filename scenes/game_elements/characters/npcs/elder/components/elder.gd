@@ -117,6 +117,8 @@ func _update_dialogue_cue(_item: TaggedItem = null) -> void:
 
 func _on_interaction_ended() -> void:
 	if chosen_quest is ExternalQuest:
+		if restart:
+			GameState.global.suspended_quests.erase(chosen_quest.resource_path)
 		if ExternalQuestPlayer.enabled:
 			# Seamless solution: the quest plays in an iframe on top of this
 			# game. Otherwise it opens in the browser, without starting here.
