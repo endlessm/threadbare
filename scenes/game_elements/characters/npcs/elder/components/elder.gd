@@ -116,7 +116,13 @@ func _update_dialogue_cue(_item: TaggedItem = null) -> void:
 
 
 func _on_interaction_ended() -> void:
-	if chosen_quest:
+	if chosen_quest is ExternalQuest:
+		# It opens in the browser, without starting here.
+		var quest_player := ExternalQuestPlayer.new()
+		quest_player.quest = chosen_quest
+		chosen_quest = null
+		add_child(quest_player)
+	elif chosen_quest:
 		interact_area.disabled = true
 		GameState.set_quest(chosen_quest)
 
