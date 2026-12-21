@@ -19,9 +19,6 @@ signal started_typing()
 signal finished_typing()
 
 
-## The action to press to skip typing.
-@export var skip_action: StringName = &"ui_cancel"
-
 ## The speed with which the text types out.
 @export var seconds_per_step: float = 0.02
 
@@ -67,6 +64,12 @@ var _last_mutation_index: int = -1
 var _waiting_seconds: float = 0
 var _is_awaiting_mutation: bool = false
 var _is_skipping_mutations: bool = false
+
+
+func _init() -> void:
+	bbcode_enabled = true
+	fit_content = true
+	mouse_filter = Control.MOUSE_FILTER_PASS
 
 
 func _process(delta: float) -> void:
@@ -181,7 +184,8 @@ func _mutate_inline_mutations(index: int) -> void:
 			return
 		if inline_mutation[0] == index and not _already_mutated_indices.has(index):
 			if _is_skipping_mutations:
-				Engine.get_singleton("DialogueManager")._mutate(inline_mutation[1], dialogue_line.extra_game_states, true)
+				# Not awaited, so there is nothing for skip_mutations() to stop waiting for
+				Engine.get_singleton("DialogueManager")._run_mutation(inline_mutation[1], dialogue_line.extra_game_states, true)
 			else:
 				_is_awaiting_mutation = true
 				# The DialogueManager can't be referenced directly here so we need to get it by its path

@@ -5,9 +5,6 @@ class_name DMSettings extends Node
 #region Editor
 
 
-
-## Wrap lines in the dialogue editor.
-const WRAP_LONG_LINES: StringName = &"editor/wrap_long_lines"
 ## The template to start new dialogue files with.
 const NEW_FILE_TEMPLATE: StringName = &"editor/new_file_template"
 
@@ -33,7 +30,11 @@ const BALLOON_PATH: StringName = &"runtime/balloon_path"
 const STATE_AUTOLOAD_SHORTCUTS: StringName = &"runtime/state_autoload_shortcuts"
 ## Check for possible naming conflicts in state shortcuts.
 const WARN_ABOUT_METHOD_PROPERTY_OR_SIGNAL_NAME_CONFLICTS: StringName = &"runtime/warn_about_method_property_or_signal_name_conflicts"
+## Check for context alias collisions
+const WARN_ABOUT_CONTEXT_ALIAS_ALREADY_REGISTERED: StringName = &"runtime/warn_about_context_alias_already_registered"
 
+## Macros to add to the insert menu
+const INSERT_MACROS: StringName = &"editor/advanced/insert_macros"
 ## Bypass any missing state when running dialogue.
 const IGNORE_MISSING_STATE_VALUES: StringName = &"runtime/advanced/ignore_missing_state_values"
 ## Keep a copy of the raw text in a [DialogueResource] meta data
@@ -44,10 +45,6 @@ const USES_DOTNET: StringName = &"runtime/advanced/uses_dotnet"
 
 
 static var SETTINGS_CONFIGURATION: Dictionary = {
-	WRAP_LONG_LINES: {
-		value = false,
-		type = TYPE_BOOL,
-	},
 	NEW_FILE_TEMPLATE: {
 		value = "~ start\nNathan: [[Hi|Hello|Howdy]], this is some dialogue.\nNathan: Here are some choices.\n- First one\n\tNathan: You picked the first one.\n- Second one\n\tNathan: You picked the second one.\n- Start again => start\n- End the conversation => END\nNathan: For more information see the online documentation.\n=> END",
 		type = TYPE_STRING,
@@ -111,6 +108,18 @@ static var SETTINGS_CONFIGURATION: Dictionary = {
 	WARN_ABOUT_METHOD_PROPERTY_OR_SIGNAL_NAME_CONFLICTS: {
 		value = false,
 		type = TYPE_BOOL,
+		is_advanced = true
+	},
+	WARN_ABOUT_CONTEXT_ALIAS_ALREADY_REGISTERED: {
+		value = true,
+		type = TYPE_BOOL,
+		is_advanced = true
+	},
+
+	INSERT_MACROS: {
+		value = "",
+		type = TYPE_STRING,
+		hint = PROPERTY_HINT_MULTILINE_TEXT,
 		is_advanced = true
 	},
 

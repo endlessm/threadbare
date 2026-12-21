@@ -24,7 +24,7 @@ var theme_overrides: DMThemeValues:
 		add_theme_color_override("font_color", theme_overrides.text_color)
 		add_theme_color_override("background_color", theme_overrides.background_color)
 		add_theme_color_override("current_line_color", theme_overrides.current_line_color)
-		add_theme_font_override("font", get_theme_font("source", "EditorFonts"))
+		add_theme_font_override("font", theme_overrides.font)
 		add_theme_font_size_override("font_size", int(theme_overrides.font_size * theme_overrides.scale))
 		font_size = round(theme_overrides.font_size)
 	get:
@@ -85,6 +85,9 @@ func _ready() -> void:
 func _gui_input(event: InputEvent) -> void:
 	# Handle shortcuts that come from the editor
 	if event is InputEventKey and event.is_pressed():
+		if event.is_action("ui_text_newline", true) or event.is_action("ui_text_newline_blank", true):
+			_indent_after_newline.call_deferred(get_caret_line())
+
 		var shortcut: String = DMPlugin.get_editor_shortcut(event)
 		match shortcut:
 			"toggle_comment":
@@ -92,6 +95,9 @@ func _gui_input(event: InputEvent) -> void:
 				get_viewport().set_input_as_handled()
 			"delete_line":
 				delete_current_line()
+				get_viewport().set_input_as_handled()
+			"duplicate_lines":
+				duplicate_lines()
 				get_viewport().set_input_as_handled()
 			"move_up":
 				move_line(-1)
@@ -439,6 +445,21 @@ func _get_icon_for_type(type: String) -> Texture2D:
 	return null
 
 
+# Godot's auto-indent only looks for a trailing ":" which is optional in dialogue.
+func _indent_after_newline(from_line: int) -> void:
+	if get_caret_count() > 1 or get_caret_line() != from_line + 1: return
+
+	if not DMCompiler.get_line_type(get_line(from_line)) in [
+		DMConstants.TYPE_CONDITION,
+		DMConstants.TYPE_WHILE,
+		DMConstants.TYPE_MATCH,
+		DMConstants.TYPE_WHEN
+	]: return
+
+	if get_indent_level(from_line + 1) <= get_indent_level(from_line):
+		do_indent()
+
+
 #endregion
 
 #region Cursor Helpers
@@ -515,6 +536,7 @@ func _get_state_shortcuts() -> PackedStringArray:
 # Get all members (methods, properties, signals, constants) for an top level object.
 func _get_members_for_base_script(base_script: Variant) -> Array[Dictionary]:
 	var script: Script
+	var members: Array[Dictionary]
 
 	if base_script is String:
 		# Debounce method list lookups
@@ -524,6 +546,9 @@ func _get_members_for_base_script(base_script: Variant) -> Array[Dictionary]:
 
 		if _context_cache.has(base_script):
 			script = _context_cache.get(base_script)
+		elif _is_built_in_class_source(base_script):
+			# Built-in and GDExtension classes don't have a script so get their members from ClassDB.
+			members = _get_members_from_built_in_class(base_script)
 		else:
 			if not _autoloads.has(base_script) \
 			and not base_script.begins_with("res://") \
@@ -542,9 +567,9 @@ func _get_members_for_base_script(base_script: Variant) -> Array[Dictionary]:
 	else:
 		script = base_script
 
-	if not is_instance_valid(script): return []
+	if not is_instance_valid(script) and members.is_empty(): return []
 
-	var members: Array[Dictionary] = _get_members_for_script(script)
+	members.append_array(_get_members_for_script(script))
 
 	if base_script is String:
 		_member_cache[base_script] = {
@@ -624,6 +649,52 @@ func _get_script_for_class_name(class_name_to_find: String) -> Script:
 	return null
 
 
+# Check if a name is an engine singleton (eg. Input). These are the only built-in classes that can
+# be resolved by name at runtime.
+func _is_built_in_singleton(singleton_name: String) -> bool:
+	return Engine.has_singleton(singleton_name) and ClassDB.class_exists(singleton_name)
+
+
+# Check if a name is a built-in (or GDExtension) class that can be used for auto complete. That's
+# either an engine singleton or a class that was explicitly listed as a state shortcut or extra
+# auto complete source (eg. a GDExtension class that gets passed in as an extra game state).
+func _is_built_in_class_source(class_name_to_check: String) -> bool:
+	if not ClassDB.class_exists(class_name_to_check): return false
+
+	return Engine.has_singleton(class_name_to_check) or class_name_to_check in _get_state_shortcuts()
+
+
+# Get all members (methods, properties, signals, constants) in a built-in Class.
+func _get_members_from_built_in_class(class_object: String) -> Array[Dictionary]:
+	var members: Array[Dictionary] = []
+	var no_inheritance: bool = true
+
+	for m: Dictionary in ClassDB.class_get_method_list(class_object, no_inheritance):
+		members.append({
+			name = m.name,
+			type = "method"
+		})
+	for m: Dictionary in ClassDB.class_get_property_list(class_object, no_inheritance):
+		# The property list also contains the groups and categories used by the inspector.
+		if m.usage & (PROPERTY_USAGE_GROUP | PROPERTY_USAGE_SUBGROUP | PROPERTY_USAGE_CATEGORY): continue
+		members.append({
+			name = m.name,
+			type = "property",
+			"class_name" = m.get("class_name", "")
+		})
+	for m: Dictionary in ClassDB.class_get_signal_list(class_object, no_inheritance):
+		members.append({
+			name = m.name,
+			type = "signal"
+		})
+	for c: String in ClassDB.class_get_integer_constant_list(class_object, no_inheritance):
+		members.append({
+			name = c,
+			type = "constant"
+		})
+	return members
+
+
 # Get method info (args, return type) for a method in a Script.
 func _get_method_info_from_script(script: Script, method_name: String) -> Dictionary:
 	if not is_instance_valid(script): return {}
@@ -637,6 +708,15 @@ func _get_method_info_from_script(script: Script, method_name: String) -> Dictio
 		for m: Dictionary in dotnet.GetMembersForScript(script):
 			if m.get("name") == method_name and m.get("type") == "method":
 				return m
+
+	return {}
+
+
+# Get method info (args, return type) for a method in a built-in Class.
+func _get_method_info_from_built_in_class(class_object: String, method_name: String) -> Dictionary:
+	for m: Dictionary in ClassDB.class_get_method_list(class_object, true):
+		if m.name == method_name:
+			return m
 
 	return {}
 
@@ -931,8 +1011,8 @@ func _update_code_hint() -> void:
 	# The last segment is the method name
 	var method_name: String = segments[-1]
 
-	# Check if it starts with an autoload
-	if not segments[0] in _autoloads.keys():
+	# Check if it starts with an autoload (or an engine singleton)
+	if not segments[0] in _autoloads.keys() and not _is_built_in_singleton(segments[0]):
 		var shortcut: String = _find_shortcut_with_member(segments[0])
 		if shortcut.is_empty():
 			set_code_hint("")
@@ -947,6 +1027,9 @@ func _update_code_hint() -> void:
 	var method_info: Dictionary = {}
 	if target_script != null and target_script is Script:
 		method_info = _get_method_info_from_script(target_script, method_name)
+	elif object_segments.size() == 1 and _is_built_in_class_source(object_segments[0]):
+		# Built-in and GDExtension classes don't have a script so check ClassDB.
+		method_info = _get_method_info_from_built_in_class(object_segments[0], method_name)
 	else:
 		# GDScript chain resolution failed, try C# fallback
 		method_info = _get_cs_chain_method_info(object_segments, method_name)
