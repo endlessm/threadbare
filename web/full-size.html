@@ -170,8 +170,17 @@ const engine = new Engine(GODOT_CONFIG);
 		});
 	}
 
+	// Phones and tablets have touch as their primary input, unlike desktops and
+	// laptops, even those with a touchscreen. Unlike the user agent, this also
+	// works on iPads, which Safari reports as Macs.
+	function isTouchDevice() {
+		return window.matchMedia('(pointer: coarse) and (hover: none)').matches;
+	}
+
 	function requestFullscreen() {
-		if (!document.fullscreenEnabled) {
+		// On desktop, the game stays in the page. The player can still enter
+		// fullscreen from the options.
+		if (!isTouchDevice() || !document.fullscreenEnabled) {
 			return;
 		}
 		// Make the canvas fullscreen, not the whole page, because Godot only
@@ -265,7 +274,7 @@ const engine = new Engine(GODOT_CONFIG);
 				// Wait for a click anywhere on the page, then resolve the
 				// promise. A tap on a touchscreen fires a click too. Browsers
 				// only allow sound and fullscreen after one, so this is also
-				// when fullscreen is requested.
+				// when fullscreen is requested on touch devices.
 				statusOverlay.addEventListener('click', () => {
 					requestFullscreen();
 					resolve();
