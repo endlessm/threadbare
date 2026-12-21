@@ -117,9 +117,13 @@ func find_imported_cues(text: String, path: String) -> void:
 
 			# Guard against failed loads -- namely during reimport cascade.
 			if cached_file_data.is_empty():
-				# Might be worth investigating a better constant here.
-				add_error(id, 0, DMConstants.ERR_ERRORS_IN_IMPORTED_FILE)
-				continue
+				if FileAccess.file_exists(import_data_path):
+					# The cache can be empty for a file that exists so fall back to reading cues from file.
+					cached_file_data = { cues = {} }
+				else:
+					# Might be worth investigating a better constant here.
+					add_error(id, 0, DMConstants.ERR_ERRORS_IN_IMPORTED_FILE)
+					continue
 
 			var external_cues: Dictionary = cached_file_data.cues
 			if external_cues.is_empty():
@@ -129,7 +133,11 @@ func find_imported_cues(text: String, path: String) -> void:
 					if not "/" in l and get_line_type(l) == DMConstants.TYPE_CUE:
 						external_cues[l.substr(2).strip_edges()] = str(i)
 
-			var uid: String = ResourceUID.path_to_uid(import_data_path).replace("uid://", "")
+			var uid: String = ResourceUID.path_to_uid(import_data_path)
+			if not uid.begins_with("uid://"): # not imported yet, no uid exists
+				add_error(id, 0, DMConstants.ERR_ERRORS_IN_IMPORTED_FILE)
+				continue
+			uid = uid.replace("uid://", "")
 			for cue_key: String in external_cues:
 				# Ignore any cues that are already a reference
 				if "/" in cue_key: continue
@@ -646,7 +654,13 @@ func parse_dialogue_line(tree_line: DMTreeLine, line: DMCompiledLine, siblings: 
 			if i == 0 and " =>" in tree_line.text:
 				add_error(tree_line.line_number, tree_line.indent, DMConstants.ERR_NESTED_DIALOGUE_INVALID_JUMP)
 
-			tree_line.text += "\n" + child_line.text
+			# If the previous line ended with "\" then treat this as the same line...
+			if (i == 0 and tree_line.text.strip_edges().ends_with("\\")) \
+				or (i > 0 and tree_line.children[i-1].text.strip_edges().ends_with("\\")):
+				tree_line.text = tree_line.text.trim_suffix(" \\").trim_suffix("\\") + " " + child_line.text
+			# ...otherwise its a new line.
+			else:
+				tree_line.text += "\n" + child_line.text
 		elif child.type == DMConstants.TYPE_UNKNOWN:
 			tree_line.text += "\n"
 		else:
@@ -917,7 +931,7 @@ func get_line_type(raw_line: String) -> String:
 	if text.begins_with("~ "):
 		return DMConstants.TYPE_CUE
 
-	if text.begins_with("if ") or text.begins_with("elif") or text.begins_with("else"):
+	if text.begins_with("if ") or text.begins_with("elif ") or regex.ELSE_REGEX.search(text):
 		return DMConstants.TYPE_CONDITION
 
 	if text.begins_with("while "):

@@ -14,6 +14,9 @@ const ITEM_CLOSE_OTHERS: int = 104
 const ITEM_COPY_PATH: int = 200
 const ITEM_SHOW_IN_FILESYSTEM: int = 201
 
+const HISTORY_LINE_THRESHOLD: int = 10
+const HISTORY_MAX_SIZE: int = 100
+
 
 signal confirmation_closed()
 
@@ -42,6 +45,8 @@ signal confirmation_closed()
 @onready var file_name_label: Button = %FilenameLabel
 @onready var test_button: Button = %TestButton
 @onready var test_line_button: Button = %TestLineButton
+@onready var history_previous_button: Button = %HistoryPreviousButton
+@onready var history_next_button: Button = %HistoryNextButton
 @onready var search_button: Button = %SearchButton
 @onready var insert_button: MenuButton = %InsertButton
 @onready var support_button: Button = %SupportButton
@@ -107,11 +112,18 @@ var current_file_path: String = "":
 
 			if search_and_replace.visible:
 				search_and_replace.search()
+
+			# Deferred so that opening a file and then jumping somewhere in it is only one place
+			_record_history.call_deferred()
 	get:
 		return current_file_path
 
 # A reference to the currently open files and their last saved text
 var open_buffers: Dictionary = {}
+
+# Previous places (file path and cursor) that the cursor has been.
+var history: Array[Dictionary] = []
+var history_index: int = -1
 
 
 func _ready() -> void:
@@ -140,15 +152,13 @@ func _ready() -> void:
 	search_and_replace.code_edit = code_edit
 
 	# Connect menu buttons
+	insert_button.get_popup().about_to_popup.connect(_on_insert_button_about_to_popup)
 	insert_button.get_popup().id_pressed.connect(_on_insert_button_menu_id_pressed)
 
 	code_edit.main_view = self
 	var editor_settings: EditorSettings = EditorInterface.get_editor_settings()
 	editor_settings.settings_changed.connect(_on_editor_settings_changed)
 	_on_editor_settings_changed()
-
-	ProjectSettings.settings_changed.connect(_on_project_settings_changed)
-	_on_project_settings_changed()
 
 	# Reopen any files that were open when Godot was closed
 	if editor_settings.get_setting("text_editor/behavior/files/restore_scripts_on_load"):
@@ -157,6 +167,12 @@ func _ready() -> void:
 			open_file(reopen_file)
 
 		self.current_file_path = DMSettings.get_user_value("most_recent_reopen_file", "")
+
+	# Reopening files shouldn't count as navigating
+	history.clear()
+	history_index = -1
+	_record_history()
+	_update_history_buttons()
 
 	save_all_button.disabled = true
 
@@ -179,7 +195,7 @@ func _exit_tree() -> void:
 
 
 func _input(event: InputEvent) -> void:
-	if not visible: return
+	if not is_visible_in_tree(): return
 
 	if event is InputEventKey and event.is_pressed():
 		var shortcut: String = DMPlugin.get_editor_shortcut(event)
@@ -196,6 +212,21 @@ func _input(event: InputEvent) -> void:
 			"run_test_scene":
 				get_viewport().set_input_as_handled()
 				_on_test_button_pressed()
+			"history_previous":
+				get_viewport().set_input_as_handled()
+				go_to_previous_history()
+			"history_next":
+				get_viewport().set_input_as_handled()
+				go_to_next_history()
+
+	elif event is InputEventMouseButton and event.is_pressed():
+		match event.button_index:
+			MOUSE_BUTTON_XBUTTON1:
+				get_viewport().set_input_as_handled()
+				go_to_previous_history()
+			MOUSE_BUTTON_XBUTTON2:
+				get_viewport().set_input_as_handled()
+				go_to_next_history()
 
 
 func apply_changes() -> void:
@@ -373,6 +404,12 @@ func apply_theme() -> void:
 		test_line_button.icon = get_theme_icon("DebugStep", "EditorIcons")
 		test_line_button.tooltip_text = DMConstants.translate(&"test_dialogue_from_line")
 
+		history_previous_button.icon = get_theme_icon("Back", "EditorIcons")
+		history_previous_button.tooltip_text = DMConstants.translate(&"history_previous")
+
+		history_next_button.icon = get_theme_icon("Forward", "EditorIcons")
+		history_next_button.tooltip_text = DMConstants.translate(&"history_next")
+
 		search_button.icon = get_theme_icon("Search", "EditorIcons")
 		search_button.tooltip_text = DMConstants.translate(&"search_for_text")
 
@@ -387,27 +424,6 @@ func apply_theme() -> void:
 
 		blank_slate.apply_theme()
 		update_button.apply_theme()
-
-		# Set up the effect menu
-		var popup: PopupMenu = insert_button.get_popup()
-		popup.clear()
-		popup.add_icon_item(get_theme_icon("RichTextEffect", "EditorIcons"), DMConstants.translate(&"insert.wave_bbcode"), 0)
-		popup.add_icon_item(get_theme_icon("RichTextEffect", "EditorIcons"), DMConstants.translate(&"insert.shake_bbcode"), 1)
-		popup.add_separator()
-		popup.add_icon_item(get_theme_icon("Time", "EditorIcons"), DMConstants.translate(&"insert.typing_pause"), 3)
-		popup.add_icon_item(get_theme_icon("ViewportSpeed", "EditorIcons"), DMConstants.translate(&"insert.typing_speed_change"), 4)
-		popup.add_icon_item(get_theme_icon("DebugNext", "EditorIcons"), DMConstants.translate(&"insert.auto_advance"), 5)
-		popup.add_separator()
-		popup.add_icon_item(get_theme_icon("RichTextEffect", "EditorIcons"), DMConstants.translate(&"insert.cue"), 6)
-		popup.add_icon_item(get_theme_icon("RichTextEffect", "EditorIcons"), DMConstants.translate(&"insert.dialogue"), 7)
-		popup.add_icon_item(get_theme_icon("RichTextEffect", "EditorIcons"), DMConstants.translate(&"insert.response"), 8)
-		popup.add_icon_item(get_theme_icon("RichTextEffect", "EditorIcons"), DMConstants.translate(&"insert.random_lines"), 9)
-		popup.add_icon_item(get_theme_icon("RichTextEffect", "EditorIcons"), DMConstants.translate(&"insert.random_text"), 10)
-		popup.add_separator()
-		popup.add_icon_item(get_theme_icon("RichTextEffect", "EditorIcons"), DMConstants.translate(&"insert.jump"), 11)
-		popup.add_icon_item(get_theme_icon("RichTextEffect", "EditorIcons"), DMConstants.translate(&"insert.end_dialogue"), 12)
-		popup.add_separator()
-		popup.add_icon_item(get_theme_icon("Translation", "EditorIcons"), DMConstants.translate(&"generate_line_ids"), 13)
 
 		# Dialog sizes
 		new_dialog.min_size = Vector2(600, 500) * theme_values.scale
@@ -429,6 +445,81 @@ func go_to_cue(cue: String, create_if_none: bool = false) -> void:
 func go_to_line_number(line_number: int) -> void:
 	code_edit.go_to_line_number(line_number)
 	code_edit.grab_focus()
+
+
+# Go back to the previous place in the navigation history.
+func go_to_previous_history() -> void:
+	_go_to_history(-1)
+
+
+# Go forward to the next place in the navigation history.
+func go_to_next_history() -> void:
+	_go_to_history(1)
+
+
+# Move forward or backwards in history.
+func _go_to_history(direction: int) -> void:
+	var index: int = _find_history_index(direction)
+	if index == -1: return
+
+	var entry: Dictionary = history[index]
+	history_index = index
+
+	if entry.path != current_file_path:
+		open_file(entry.path)
+
+	var cursor: Vector2i = entry.cursor
+	cursor.y = clampi(cursor.y, 0, code_edit.get_line_count() - 1)
+	cursor.x = clampi(cursor.x, 0, code_edit.get_line(cursor.y).length())
+	entry.cursor = cursor
+
+	code_edit.deselect()
+	code_edit.set_cursor(cursor)
+	code_edit.center_viewport_to_caret.call_deferred()
+	code_edit.grab_focus()
+
+	_update_history_buttons()
+
+
+# Find the nearest history entry in a direction that can still be opened.
+func _find_history_index(direction: int) -> int:
+	var index: int = history_index + direction
+	while index >= 0 and index < history.size():
+		if FileAccess.file_exists(history[index].path):
+			return index
+		index += direction
+	return -1
+
+
+# Remember where the cursor is
+func _record_history() -> void:
+	if current_file_path == "" or not open_buffers.has(current_file_path): return
+
+	var cursor: Vector2i = code_edit.get_cursor()
+
+	if history_index >= 0:
+		var entry: Dictionary = history[history_index]
+		if entry.path == current_file_path and absi(entry.cursor.y - cursor.y) <= HISTORY_LINE_THRESHOLD:
+			entry.cursor = cursor
+			return
+
+	# Going somewhere new forgets anything we could have gone forward to.
+	history.resize(history_index + 1)
+	history.append({
+		path = current_file_path,
+		cursor = cursor
+	})
+	if history.size() > HISTORY_MAX_SIZE:
+		history.pop_front()
+	history_index = history.size() - 1
+
+	_update_history_buttons()
+
+
+# Update the back and forward buttons
+func _update_history_buttons() -> void:
+	history_previous_button.disabled = _find_history_index(-1) == -1
+	history_next_button.disabled = _find_history_index(1) == -1
 
 
 # Refresh the open menu with the latest files
@@ -506,6 +597,10 @@ func _on_files_moved(old_file: String, new_file_path: String) -> void:
 		open_buffers[new_file_path] = open_buffers[old_file]
 		open_buffers.erase(old_file)
 
+	for entry: Dictionary in history:
+		if entry.path == old_file:
+			entry.path = new_file_path
+
 
 func _on_cache_file_content_changed(path: String, new_content: String) -> void:
 	if open_buffers.has(path):
@@ -523,10 +618,8 @@ func _on_editor_settings_changed() -> void:
 	code_edit.minimap_draw = editor_settings.get_setting("text_editor/appearance/minimap/show_minimap")
 	code_edit.minimap_width = editor_settings.get_setting("text_editor/appearance/minimap/minimap_width")
 	code_edit.scroll_smooth = editor_settings.get_setting("text_editor/behavior/navigation/smooth_scrolling")
-
-
-func _on_project_settings_changed() -> void:
-	code_edit.wrap_mode = TextEdit.LINE_WRAPPING_BOUNDARY if DMSettings.get_setting(DMSettings.WRAP_LONG_LINES, false) else TextEdit.LINE_WRAPPING_NONE
+	code_edit.wrap_mode = editor_settings.get_setting("text_editor/appearance/lines/word_wrap")
+	code_edit.autowrap_mode = editor_settings.get_setting("text_editor/appearance/lines/autowrap_mode")
 
 
 func _on_open_menu_id_pressed(id: int) -> void:
@@ -546,6 +639,37 @@ func _on_open_menu_id_pressed(id: int) -> void:
 
 func _on_files_list_file_selected(file_path: String) -> void:
 	self.current_file_path = file_path
+
+
+func _on_insert_button_about_to_popup() -> void:
+	var popup: PopupMenu = insert_button.get_popup()
+	popup.clear()
+	popup.add_icon_item(get_theme_icon("RichTextEffect", "EditorIcons"), DMConstants.translate(&"insert.wave_bbcode"), 0)
+	popup.add_icon_item(get_theme_icon("RichTextEffect", "EditorIcons"), DMConstants.translate(&"insert.shake_bbcode"), 1)
+	popup.add_separator()
+	popup.add_icon_item(get_theme_icon("Time", "EditorIcons"), DMConstants.translate(&"insert.typing_pause"), 3)
+	popup.add_icon_item(get_theme_icon("ViewportSpeed", "EditorIcons"), DMConstants.translate(&"insert.typing_speed_change"), 4)
+	popup.add_icon_item(get_theme_icon("DebugNext", "EditorIcons"), DMConstants.translate(&"insert.auto_advance"), 5)
+	popup.add_separator()
+	popup.add_icon_item(get_theme_icon("RichTextEffect", "EditorIcons"), DMConstants.translate(&"insert.cue"), 6)
+	popup.add_icon_item(get_theme_icon("RichTextEffect", "EditorIcons"), DMConstants.translate(&"insert.dialogue"), 7)
+	popup.add_icon_item(get_theme_icon("RichTextEffect", "EditorIcons"), DMConstants.translate(&"insert.response"), 8)
+	popup.add_icon_item(get_theme_icon("RichTextEffect", "EditorIcons"), DMConstants.translate(&"insert.random_lines"), 9)
+	popup.add_icon_item(get_theme_icon("RichTextEffect", "EditorIcons"), DMConstants.translate(&"insert.random_text"), 10)
+	popup.add_separator()
+	popup.add_icon_item(get_theme_icon("RichTextEffect", "EditorIcons"), DMConstants.translate(&"insert.jump"), 11)
+	popup.add_icon_item(get_theme_icon("RichTextEffect", "EditorIcons"), DMConstants.translate(&"insert.end_dialogue"), 12)
+	var macros: PackedStringArray = DMSettings.get_setting(DMSettings.INSERT_MACROS, "").split("\n")
+	if macros.size() > 0:
+		popup.add_separator()
+		for index: int in macros.size():
+			var macro: String = macros[index]
+			if macro.contains("||||"):
+				macro = macro.split("||||")[0]
+			if not macro.is_empty():
+				popup.add_icon_item(get_theme_icon("TextFile", "EditorIcons"), macro, 100 + index)
+	popup.add_separator()
+	popup.add_icon_item(get_theme_icon("Translation", "EditorIcons"), DMConstants.translate(&"generate_line_ids"), 13)
 
 
 func _on_insert_button_menu_id_pressed(id: int) -> void:
@@ -581,6 +705,17 @@ func _on_insert_button_menu_id_pressed(id: int) -> void:
 			code_edit.set_cursor(cursor)
 			_on_code_edit_text_changed()
 			code_edit.set_deferred("scroll_vertical", scroll_vertical)
+		_:
+			# Insert a custom macro
+			var macros: PackedStringArray = DMSettings.get_setting(DMSettings.INSERT_MACROS, "").split("\n")
+			var macro: String = macros[id - 100]
+			if macro.contains("||||"):
+				macro = macro.split("||||")[1]
+			if macro.contains("%s"):
+				var bits: PackedStringArray = macro.split("%s")
+				code_edit.insert_bbcode(bits[0], bits[1])
+			else:
+				code_edit.insert_bbcode(macro)
 
 
 func _on_main_view_theme_changed() -> void:
@@ -663,6 +798,7 @@ func _on_code_edit_active_cue_changed(cue: String) -> void:
 
 func _on_code_edit_caret_changed() -> void:
 	DMSettings.set_caret(current_file_path, code_edit.get_cursor())
+	_record_history()
 
 
 func _on_code_edit_error_clicked(line_number: int) -> void:
@@ -707,6 +843,14 @@ func _on_test_button_pressed() -> void:
 		return
 
 	run_test_scene("")
+
+
+func _on_history_previous_button_pressed() -> void:
+	go_to_previous_history()
+
+
+func _on_history_next_button_pressed() -> void:
+	go_to_next_history()
 
 
 func _on_test_line_button_pressed() -> void:
