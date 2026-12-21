@@ -162,6 +162,9 @@ var _overrides := ConfigFile.new()
 
 var _default_volumes: Dictionary[String, float]
 
+## Whether the window was fullscreen the last time its size changed.
+var _was_fullscreen: bool
+
 
 func _ready() -> void:
 	var err := _settings.load(SETTINGS_PATH)
@@ -177,6 +180,10 @@ func _ready() -> void:
 	_restore_locale()
 	_load_project_settings_overrides()
 	_set_minimum_window_size()
+	# The player can also toggle fullscreen with the built-in shortcut (Alt+Enter),
+	# which changes the window mode without going through set_window_mode().
+	_was_fullscreen = is_fullscreen()
+	get_window().size_changed.connect(_on_window_size_changed)
 
 	InputHelper.touchscreen_detected.connect(_on_touchscreen_detected)
 	InputHelper.keyboard_detected.connect(_on_keyboard_detected)
@@ -317,12 +324,33 @@ func set_window_mode(window_mode: int) -> void:
 	if window_mode == DisplayServer.window_get_mode():
 		return
 	DisplayServer.window_set_mode(window_mode)
+	_was_fullscreen = is_fullscreen()
+	_save_window_mode(window_mode)
 
-	if _overrides_path:
-		_overrides.set_value("display", "window/size/mode", window_mode)
-		var ret := _overrides.save(_overrides_path)
-		if ret != OK:
-			push_warning("Failed to save to", _overrides_path, ": ", error_string(ret))
+
+func _save_window_mode(window_mode: int) -> void:
+	# On the web, the page enters fullscreen on the first tap on touch devices
+	# (web/full-size.html), and window/size/mode.web always wins over a saved mode, so there
+	# is nothing to save.
+	if not _overrides_path or OS.has_feature("web"):
+		return
+	_overrides.set_value("display", "window/size/mode", window_mode)
+	var ret := _overrides.save(_overrides_path)
+	if ret != OK:
+		push_warning("Failed to save to", _overrides_path, ": ", error_string(ret))
+
+
+func _on_window_size_changed() -> void:
+	# Only save a change between fullscreen and windowed, not a window that the
+	# player maximizes or minimizes. Compare with the mode at startup rather than
+	# the saved one, which doesn't apply when running from the editor.
+	if is_fullscreen() == _was_fullscreen:
+		return
+	_was_fullscreen = is_fullscreen()
+	if _was_fullscreen:
+		_save_window_mode(DisplayServer.window_get_mode())
+	else:
+		_save_window_mode(DisplayServer.WINDOW_MODE_WINDOWED)
 
 
 func _restore_locale() -> void:
