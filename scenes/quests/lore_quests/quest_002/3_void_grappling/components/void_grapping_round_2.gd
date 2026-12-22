@@ -25,9 +25,10 @@ func _on_abilities_changed() -> void:
 	if zoom_tween:
 		zoom_tween.kill()
 	zoom_tween = create_tween()
-	var cameras: Array[PhantomCamera2D] = PhantomCameraManager.get_phantom_camera_2ds()
-	for cam: PhantomCamera2D in cameras:
-		zoom_tween.tween_property(cam, "zoom", camera_zoom, 1.0)
+	zoom_tween.set_parallel()
+	# All the cameras of the level, including the one of the player hook:
+	for camera: Camera2D in find_children("*", "Camera2D", true, false):
+		zoom_tween.tween_property(camera, "zoom", camera_zoom, 1.0)
 
 
 func _on_longer_thread_powerup_collected() -> void:
