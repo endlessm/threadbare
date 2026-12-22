@@ -116,8 +116,10 @@ var hook_string: Line2D
 ## This can be used to pan or zoom the camera to frame the ending of the grappling hook.
 @onready var hook_ending: Marker2D = $HookEnding
 
-## A [PhantomCamera2D] at the tip of the string.
-@onready var phantom_camera_2d: PhantomCamera2D = %PhantomCamera2D
+## A [Camera2D] at the tip of the string, switched to while the string is hooked to a
+## connection. Its drag margins keep the camera still until the tip gets close to the
+## edges of the screen.
+@onready var hook_camera: Camera2D = %HookCamera
 
 ## Plays a sound effect when the string is thrown.
 @onready var throw_audio_player: AudioStreamPlayer2D = %ThrowAudioPlayer
@@ -241,16 +243,17 @@ func hooked(_new_hooked_to: HookableArea, is_loop: bool) -> void:
 	if not hook_string:
 		hook_string = _new_hook_string()
 	hook_string.add_point(p, 0)
-	CameraUtilities.copy_current_camera_limits(phantom_camera_2d)
-	phantom_camera_2d.priority = 20
 	hook_ending.global_position = p
 	throw_audio_player.play()
 	hooked_audio_player.play()
 	areas_hooked.append(_new_hooked_to)
 	if not _new_hooked_to.hook_control:
-		# The area hooked doesn't have a control to aim from it, so start pulling:
+		# The area hooked doesn't have a control to aim from it, so start pulling.
+		# The camera keeps following the character, who is pulled towards the area:
 		pull_string()
-	elif is_loop:
+		return
+	_switch_to_hook_camera()
+	if is_loop:
 		# Play a blink animation and then remove the string:
 		var tween: Tween = create_tween()
 		tween.tween_property(hook_string, "modulate:a", 0.0, 0.1).set_trans(
@@ -267,6 +270,18 @@ func hooked(_new_hooked_to: HookableArea, is_loop: bool) -> void:
 		# Start aiming from the connection, so handle its throws too:
 		_listen_to(_new_hooked_to.hook_control)
 		aiming_changed.emit(true)
+
+
+## Switch to [member hook_camera], with the limits and zoom of the camera on the screen,
+## so the view doesn't go out of the level or zoom in or out.
+func _switch_to_hook_camera() -> void:
+	var active_camera := CameraSwitcher.get_active_camera()
+	if active_camera and active_camera != hook_camera:
+		hook_camera.limit_enabled = active_camera.limit_enabled
+		for side: Side in [SIDE_LEFT, SIDE_TOP, SIDE_RIGHT, SIDE_BOTTOM]:
+			hook_camera.set_limit(side, active_camera.get_limit(side))
+		hook_camera.zoom = active_camera.zoom
+	CameraSwitcher.switch_to(hook_camera)
 
 
 ## Called when a throw has hit a wall. See [signal HookControl.hit_wall].
@@ -315,7 +330,7 @@ func remove_string() -> void:
 	hook_control.release()
 	hook_control.state = HookControl.State.AIMING
 
-	phantom_camera_2d.priority = 0
+	CameraSwitcher.switch_back(hook_camera)
 	hook_ending.global_position = global_position
 
 
@@ -353,7 +368,7 @@ func pull_string() -> void:
 	if character.has_method("take_control"):
 		character.take_control(self)
 	character.set_collision_mask_value(Enums.CollisionLayers.NON_WALKABLE_FLOOR, false)
-	phantom_camera_2d.priority = 0
+	CameraSwitcher.switch_back(hook_camera)
 
 	# If the entity has a got_pulled handler, call it and connect to the pull_released signal
 	# of the HookableArea. The entity is responsible to call it.
