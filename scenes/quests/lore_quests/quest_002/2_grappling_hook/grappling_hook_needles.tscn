@@ -19,10 +19,7 @@
 [ext_resource type="PackedScene" uid="uid://cvtty6np3dcv4" path="res://scenes/game_elements/props/all_hooked/all_hooked.tscn" id="10_e0lfj"]
 [ext_resource type="TileSet" uid="uid://do0ffypatd77h" path="res://tiles/bridges.tres" id="10_qsqmk"]
 [ext_resource type="PackedScene" uid="uid://evb46lm6ssu2" path="res://scenes/game_elements/props/hookable_pin/hookable_pin.tscn" id="12_qsqmk"]
-[ext_resource type="Script" uid="uid://bd046eokvcnu2" path="res://addons/phantom_camera/scripts/phantom_camera_host/phantom_camera_host.gd" id="14_7iwrw"]
 [ext_resource type="PackedScene" uid="uid://covsdqqsd6rsy" path="res://scenes/game_elements/props/sign/sign.tscn" id="14_omyxq"]
-[ext_resource type="Script" uid="uid://bhexx6mj1xv3q" path="res://addons/phantom_camera/scripts/phantom_camera/phantom_camera_2d.gd" id="15_374sg"]
-[ext_resource type="Script" uid="uid://8umksf8e80fw" path="res://addons/phantom_camera/scripts/resources/tween_resource.gd" id="16_dysib"]
 [ext_resource type="PackedScene" uid="uid://b7h2j0j6jmigc" path="res://scenes/game_elements/props/tree/tree_void_affected.tscn" id="22_374sg"]
 [ext_resource type="PackedScene" uid="uid://v3usqiwy5wpr" path="res://scenes/game_elements/props/decoration/rock/rock.tscn" id="23_p8sis"]
 [ext_resource type="PackedScene" uid="uid://crqjcicx0vdu" path="res://scenes/game_elements/props/decoration/bush/bush.tscn" id="24_7iwrw"]
@@ -34,16 +31,10 @@
 [ext_resource type="Script" uid="uid://du8wfijr35r35" path="res://scenes/game_elements/props/interact_area/interact_area.gd" id="30_0ncce"]
 [ext_resource type="Script" uid="uid://diskln3jup064" path="res://scenes/game_elements/characters/npcs/components/helper_character.gd" id="31_hnwdt"]
 [ext_resource type="Script" uid="uid://bvfkoxe64fsvk" path="res://scenes/quests/lore_quests/quest_002/2_grappling_hook/components/extra_needles.gd" id="32_m31kb"]
-
-[sub_resource type="Resource" id="Resource_374sg"]
-script = ExtResource("16_dysib")
+[ext_resource type="Script" uid="uid://leetrshsmb6e" path="res://scenes/game_logic/camera2d_behaviors/camera_limits_behavior.gd" id="camera_limits_behavior"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_6wsnq"]
 size = Vector2(52, 61)
-
-[sub_resource type="Resource" id="Resource_pi753"]
-script = ExtResource("16_dysib")
-transition = 1
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_41yfr"]
 size = Vector2(140.5, 194.5)
@@ -106,37 +97,16 @@ sprite_frames = ExtResource("5_dwcg4")
 
 [node name="Camera2D" type="Camera2D" parent="OnTheGround/Player" unique_id=1852627393]
 physics_interpolation_mode = 1
-top_level = true
-position = Vector2(832, 462)
 limit_left = 192
 limit_top = 0
 limit_right = 1920
 limit_bottom = 1728
+position_smoothing_enabled = true
 editor_draw_limits = true
 
-[node name="PhantomCameraHost" type="Node" parent="OnTheGround/Player/Camera2D" unique_id=1975954443]
-process_priority = 300
-process_physics_priority = 300
-script = ExtResource("14_7iwrw")
-metadata/_custom_type_script = "uid://bd046eokvcnu2"
-
-[node name="PhantomCamera2D" type="Node2D" parent="OnTheGround/Player" unique_id=2063429275 node_paths=PackedStringArray("follow_target")]
-top_level = true
-position = Vector2(232, 462)
-script = ExtResource("15_374sg")
-priority = 10
-follow_mode = 2
-follow_target = NodePath("..")
-tween_resource = SubResource("Resource_374sg")
-tween_on_load = false
-follow_damping = true
-draw_limits = true
-limit_left = 192
-limit_top = 0
-limit_right = 1920
-limit_bottom = 1728
-limit_target = NodePath("../../../TileMapLayers/Void")
-metadata/_custom_type_script = "uid://bhexx6mj1xv3q"
+[node name="CameraLimitsBehavior" type="Node" parent="OnTheGround/Player/Camera2D" unique_id=1910084896 node_paths=PackedStringArray("tile_map_layer")]
+script = ExtResource("camera_limits_behavior")
+tile_map_layer = NodePath("../../../../TileMapLayers/Void")
 
 [node name="ButtonsA" type="Node2D" parent="OnTheGround" unique_id=382045558]
 y_sort_enabled = true
@@ -458,13 +428,14 @@ extra_needles = [NodePath("../../HookableNeedle3"), NodePath("../../HookableNeed
 [node name="Marker" type="Marker2D" parent="OnTheGround/Helper" unique_id=1861871076]
 position = Vector2(0, -72)
 
-[node name="HelperCamera" type="Node2D" parent="OnTheGround/Helper" unique_id=190625804]
+[node name="HelperCamera" type="Camera2D" parent="OnTheGround/Helper" unique_id=190625804]
 unique_name_in_owner = true
 position = Vector2(292, 275)
-script = ExtResource("15_374sg")
-tween_resource = SubResource("Resource_pi753")
-draw_limits = true
-metadata/_custom_type_script = "uid://bhexx6mj1xv3q"
+enabled = false
+
+[node name="CameraLimitsBehavior" type="Node" parent="OnTheGround/Helper/HelperCamera" unique_id=1889032719 node_paths=PackedStringArray("tile_map_layer")]
+script = ExtResource("camera_limits_behavior")
+tile_map_layer = NodePath("../../../../TileMapLayers/Void")
 
 [node name="TeleporterNext" parent="." unique_id=1779636661 instance=ExtResource("26_bxmjx")]
 position = Vector2(1635, 282)
