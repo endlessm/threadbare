@@ -16,9 +16,7 @@
 [ext_resource type="TileSet" uid="uid://bdc7ucso7bx0s" path="res://tiles/shadows.tres" id="10_34mct"]
 [ext_resource type="PackedScene" uid="uid://iu2q66clupc6" path="res://scenes/game_elements/characters/player/player.tscn" id="10_b2puy"]
 [ext_resource type="SpriteFrames" uid="uid://dtoylirwywk0j" path="res://scenes/game_elements/characters/components/sprite_frames/storyweaver_blue.tres" id="11_a8wu3"]
-[ext_resource type="Script" uid="uid://bhexx6mj1xv3q" path="res://addons/phantom_camera/scripts/phantom_camera/phantom_camera_2d.gd" id="12_dssa7"]
 [ext_resource type="Script" uid="uid://dpw8lcjx68p3o" path="res://scenes/game_elements/fx/world_rewoven/components/tile_map_mask_bounds.gd" id="12_lpwsl"]
-[ext_resource type="Script" uid="uid://8umksf8e80fw" path="res://addons/phantom_camera/scripts/resources/tween_resource.gd" id="13_o6gg0"]
 [ext_resource type="Script" uid="uid://bdhjixygupit1" path="res://scenes/game_elements/props/area_filler/area_filler.gd" id="14_lown6"]
 [ext_resource type="PackedScene" uid="uid://7873qa54birk" path="res://scenes/game_elements/props/tree/tree.tscn" id="15_8k5o1"]
 [ext_resource type="SpriteFrames" uid="uid://d36eq8tqdaxdy" path="res://scenes/game_elements/props/tree/components/tree_spriteframes_green.tres" id="16_13te3"]
@@ -37,12 +35,12 @@
 [ext_resource type="PackedScene" uid="uid://bcy28nucscyep" path="res://scenes/game_elements/props/teleporter/quest_teleporter.tscn" id="29_6ytna"]
 [ext_resource type="Resource" uid="uid://t50glay2iqhg" path="res://scenes/quests/lore_quests/quest_002/quest.tres" id="30_hq8vv"]
 [ext_resource type="PackedScene" uid="uid://d0c4l7ev6ca3c" path="res://scenes/game_elements/props/spawn_point/spawn_point.tscn" id="31_eqgx1"]
-[ext_resource type="Script" uid="uid://bd046eokvcnu2" path="res://addons/phantom_camera/scripts/phantom_camera_host/phantom_camera_host.gd" id="32_lycfe"]
 [ext_resource type="PackedScene" uid="uid://daqd67aro1o1m" path="res://scenes/game_elements/fx/time_and_weather/time_and_weather.tscn" id="34_6ghpt"]
 [ext_resource type="PackedScene" uid="uid://2rbpl811wlv1" path="res://scenes/game_elements/props/background_music/background_music.tscn" id="35_ea3jo"]
 [ext_resource type="AudioStream" uid="uid://bbamdm6wtjjcn" path="res://assets/first_party/music/Threadbare_Bed.ogg" id="36_7iwyg"]
 [ext_resource type="Script" uid="uid://uaaaiviytliw" path="res://scenes/world_map/components/quest_progress_unlocker.gd" id="37_6k2xc"]
 [ext_resource type="Script" uid="uid://dts1hwdy3phin" path="res://scenes/menus/storybook/components/quest.gd" id="38_2vyp4"]
+[ext_resource type="Script" uid="uid://leetrshsmb6e" path="res://scenes/game_logic/camera2d_behaviors/camera_limits_behavior.gd" id="camera_limits_behavior"]
 
 [sub_resource type="FastNoiseLite" id="FastNoiseLite_puq78"]
 seed = 5566423
@@ -68,9 +66,6 @@ shader_parameter/burn_size = 0.4470000212325
 shader_parameter/burn_color = Color(1.1281133, 0.7659265, 1.353256, 1)
 shader_parameter/canvas_modulate = Color(1, 1, 1, 1)
 shader_parameter/gray_intensity = 0.0
-
-[sub_resource type="Resource" id="Resource_64vrm"]
-script = ExtResource("13_o6gg0")
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_v2wms"]
 size = Vector2(52, 61)
@@ -165,19 +160,18 @@ position = Vector2(83, 1191)
 player_name = "StoryWeaver"
 sprite_frames = ExtResource("11_a8wu3")
 
-[node name="PhantomCamera2D" type="Node2D" parent="OnTheGround/Player" unique_id=480482007 node_paths=PackedStringArray("follow_target")]
-top_level = true
-position = Vector2(83, 1191)
-script = ExtResource("12_dssa7")
-priority = 10
-follow_mode = 2
-follow_target = NodePath("..")
-tween_resource = SubResource("Resource_64vrm")
-tween_on_load = false
-follow_damping = true
-draw_limits = true
-limit_target = NodePath("../../../TileMapLayers/Water")
-metadata/_custom_type_script = "uid://bhexx6mj1xv3q"
+[node name="Camera2D" type="Camera2D" parent="OnTheGround/Player" unique_id=1643625044]
+physics_interpolation_mode = 1
+limit_left = -1024
+limit_top = 320
+limit_right = 3072
+limit_bottom = 1728
+position_smoothing_enabled = true
+editor_draw_limits = true
+
+[node name="CameraLimitsBehavior" type="Node" parent="OnTheGround/Player/Camera2D" unique_id=1538825754 node_paths=PackedStringArray("tile_map_layer")]
+script = ExtResource("camera_limits_behavior")
+tile_map_layer = NodePath("../../../../TileMapLayers/Water")
 
 [node name="Trees" type="Node2D" parent="OnTheGround" unique_id=269546342]
 y_sort_enabled = true
@@ -797,22 +791,6 @@ y_sort_enabled = true
 position = Vector2(554, 1060)
 direction = 1
 text = "LinenVille"
-
-[node name="Camera2D" type="Camera2D" parent="." unique_id=1643625044]
-physics_interpolation_mode = 1
-top_level = true
-position = Vector2(83, 1191)
-limit_left = -1024
-limit_top = 320
-limit_right = 3072
-limit_bottom = 1728
-editor_draw_limits = true
-
-[node name="PhantomCameraHost" type="Node" parent="Camera2D" unique_id=435197012]
-process_priority = 300
-process_physics_priority = 300
-script = ExtResource("32_lycfe")
-metadata/_custom_type_script = "uid://bd046eokvcnu2"
 
 [node name="TimeAndWeather" parent="." unique_id=1446545037 instance=ExtResource("34_6ghpt")]
 
