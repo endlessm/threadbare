@@ -12,16 +12,14 @@
 [ext_resource type="TileSet" uid="uid://ciq5guijvlyb0" path="res://tiles/void_chromakey.tres" id="13_fej4b"]
 [ext_resource type="Script" uid="uid://d1ly6uhh500xu" path="res://scenes/game_elements/characters/enemies/void_spreading_enemy/components/tile_map_cover.gd" id="14_rd2lt"]
 [ext_resource type="Script" uid="uid://dpw8lcjx68p3o" path="res://scenes/game_elements/fx/world_rewoven/components/tile_map_mask_bounds.gd" id="15_22o66"]
-[ext_resource type="Script" uid="uid://bhexx6mj1xv3q" path="res://addons/phantom_camera/scripts/phantom_camera/phantom_camera_2d.gd" id="16_lrgkh"]
-[ext_resource type="Script" uid="uid://8umksf8e80fw" path="res://addons/phantom_camera/scripts/resources/tween_resource.gd" id="17_ywmty"]
 [ext_resource type="PackedScene" uid="uid://iu2q66clupc6" path="res://scenes/game_elements/characters/player/player.tscn" id="18_fdap2"]
 [ext_resource type="SpriteFrames" uid="uid://dtoylirwywk0j" path="res://scenes/game_elements/characters/components/sprite_frames/storyweaver_blue.tres" id="19_b1ug8"]
-[ext_resource type="Script" uid="uid://bd046eokvcnu2" path="res://addons/phantom_camera/scripts/phantom_camera_host/phantom_camera_host.gd" id="20_okhyx"]
 [ext_resource type="PackedScene" uid="uid://cokul8w425pja" path="res://scenes/game_elements/characters/enemies/void_spreading_enemy/void_spreading_enemy.tscn" id="21_bc6vf"]
 [ext_resource type="PackedScene" uid="uid://covsdqqsd6rsy" path="res://scenes/game_elements/props/sign/sign.tscn" id="29_bg1uj"]
 [ext_resource type="PackedScene" uid="uid://dua6mynlw2ptw" path="res://scenes/game_elements/props/checkpoint/checkpoint.tscn" id="51_ffbni"]
 [ext_resource type="PackedScene" uid="uid://dv4f232y8w8dv" path="res://scenes/game_elements/props/decoration/water_rock/water_rock.tscn" id="52_ekihv"]
 [ext_resource type="PackedScene" uid="uid://cfcgrfvtn04yp" path="res://scenes/ui_elements/hud/hud.tscn" id="53_jf6k4"]
+[ext_resource type="Script" uid="uid://leetrshsmb6e" path="res://scenes/game_logic/camera2d_behaviors/camera_limits_behavior.gd" id="camera_limits_behavior"]
 
 [sub_resource type="FastNoiseLite" id="FastNoiseLite_pditp"]
 seed = 5566756
@@ -49,9 +47,6 @@ shader_parameter/gray_intensity = 0.0
 
 [sub_resource type="CircleShape2D" id="CircleShape2D_yfrde"]
 radius = 52.009613
-
-[sub_resource type="Resource" id="Resource_twlcp"]
-script = ExtResource("17_ywmty")
 
 [sub_resource type="Curve2D" id="Curve2D_rjrlc"]
 _data = {
@@ -186,33 +181,16 @@ sprite_frames = ExtResource("19_b1ug8")
 
 [node name="Camera2D" type="Camera2D" parent="OnTheGround/Player" unique_id=1988400368]
 physics_interpolation_mode = 1
-top_level = true
-position = Vector2(38, 2855)
 limit_left = -1728
 limit_top = -64
 limit_right = 4928
 limit_bottom = 4416
+position_smoothing_enabled = true
 editor_draw_limits = true
 
-[node name="PhantomCameraHost" type="Node" parent="OnTheGround/Player/Camera2D" unique_id=1182778112]
-process_priority = 300
-process_physics_priority = 300
-script = ExtResource("20_okhyx")
-metadata/_custom_type_script = "uid://bd046eokvcnu2"
-
-[node name="PhantomCamera2D" type="Node2D" parent="OnTheGround/Player" unique_id=1725767536 node_paths=PackedStringArray("follow_target")]
-top_level = true
-position = Vector2(38, 2855)
-script = ExtResource("16_lrgkh")
-priority = 10
-follow_mode = 2
-follow_target = NodePath("..")
-tween_resource = SubResource("Resource_twlcp")
-tween_on_load = false
-follow_damping = true
-draw_limits = true
-limit_target = NodePath("../../../TileMapLayers/Water")
-metadata/_custom_type_script = "uid://bhexx6mj1xv3q"
+[node name="CameraLimitsBehavior" type="Node" parent="OnTheGround/Player/Camera2D" unique_id=252858629 node_paths=PackedStringArray("tile_map_layer")]
+script = ExtResource("camera_limits_behavior")
+tile_map_layer = NodePath("../../../../TileMapLayers/Water")
 
 [node name="VoidSpreadingEnemy" parent="OnTheGround" unique_id=1727069559 node_paths=PackedStringArray("void_layer", "idle_patrol_path") instance=ExtResource("21_bc6vf")]
 position = Vector2(-402, 2847)
