@@ -26,9 +26,7 @@
 [ext_resource type="Resource" uid="uid://dy14woa33pg8m" path="res://scenes/world_map/components/song_sanctuary_path.dialogue" id="14_rk4u1"]
 [ext_resource type="Script" uid="uid://du8wfijr35r35" path="res://scenes/game_elements/props/interact_area/interact_area.gd" id="15_ftxxi"]
 [ext_resource type="PackedScene" uid="uid://covsdqqsd6rsy" path="res://scenes/game_elements/props/sign/sign.tscn" id="16_bt13d"]
-[ext_resource type="Script" uid="uid://bhexx6mj1xv3q" path="res://addons/phantom_camera/scripts/phantom_camera/phantom_camera_2d.gd" id="16_xih3i"]
 [ext_resource type="PackedScene" uid="uid://2rbpl811wlv1" path="res://scenes/game_elements/props/background_music/background_music.tscn" id="17_nf521"]
-[ext_resource type="Script" uid="uid://8umksf8e80fw" path="res://addons/phantom_camera/scripts/resources/tween_resource.gd" id="17_ubsr8"]
 [ext_resource type="AudioStream" uid="uid://bbamdm6wtjjcn" path="res://assets/first_party/music/Threadbare_Bed.ogg" id="18_b6uih"]
 [ext_resource type="PackedScene" uid="uid://daqd67aro1o1m" path="res://scenes/game_elements/fx/time_and_weather/time_and_weather.tscn" id="19_d6ijo"]
 [ext_resource type="Texture2D" uid="uid://b5ooaiyxdrp6a" path="res://scenes/game_elements/components/light_texture_256x256.tres" id="20_70n28"]
@@ -43,7 +41,6 @@
 [ext_resource type="Script" uid="uid://0enyu5v4ra34" path="res://scenes/game_elements/props/spawn_point/components/spawn_point.gd" id="27_1eg4n"]
 [ext_resource type="Resource" uid="uid://dx8ew8remlcps" path="res://scenes/quests/lore_quests/song_sanctuary_2/quest.tres" id="37_bt13d"]
 [ext_resource type="Resource" uid="uid://bvt10vixp1yic" path="res://scenes/quests/lore_quests/song_sanctuary_3/quest.tres" id="37_nf521"]
-[ext_resource type="Script" uid="uid://bd046eokvcnu2" path="res://addons/phantom_camera/scripts/phantom_camera_host/phantom_camera_host.gd" id="38_rk4u1"]
 [ext_resource type="Script" uid="uid://uaaaiviytliw" path="res://scenes/world_map/components/quest_progress_unlocker.gd" id="40_bt13d"]
 [ext_resource type="Script" uid="uid://dts1hwdy3phin" path="res://scenes/menus/storybook/components/quest.gd" id="41_nf521"]
 
@@ -95,9 +92,6 @@ shader_parameter/burn_size = 0.3430000162925
 shader_parameter/burn_color = Color(1.353, 1.353, 0.777, 1)
 shader_parameter/canvas_modulate = Color(1, 1, 1, 1)
 shader_parameter/gray_intensity = 0.0
-
-[sub_resource type="Resource" id="Resource_ftxxi"]
-script = ExtResource("17_ubsr8")
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_fgnem"]
 size = Vector2(52, 61)
@@ -252,22 +246,14 @@ position = Vector2(539, 1972)
 player_name = "StoryWeaver"
 sprite_frames = ExtResource("11_ibyt1")
 
-[node name="PhantomCamera2D" type="Node2D" parent="OnTheGround/Player" unique_id=280064582 node_paths=PackedStringArray("follow_target")]
-top_level = true
-position = Vector2(539, 1972)
-script = ExtResource("16_xih3i")
-priority = 10
-follow_mode = 2
-follow_target = NodePath("..")
-tween_resource = SubResource("Resource_ftxxi")
-tween_on_load = false
-follow_damping = true
-draw_limits = true
+[node name="Camera2D" type="Camera2D" parent="OnTheGround/Player" unique_id=1276113687]
+physics_interpolation_mode = 1
 limit_left = -400
 limit_top = 72
 limit_right = 2100
 limit_bottom = 2000
-metadata/_custom_type_script = "uid://bhexx6mj1xv3q"
+position_smoothing_enabled = true
+editor_draw_limits = true
 
 [node name="Threadling" parent="OnTheGround" unique_id=1098678013 instance=ExtResource("12_xih3i")]
 position = Vector2(529, 876)
@@ -1269,23 +1255,6 @@ shape = SubResource("RectangleShape2D_pvf7f")
 position = Vector2(-13, -135)
 script = ExtResource("27_1eg4n")
 metadata/_custom_type_script = "uid://0enyu5v4ra34"
-
-[node name="Camera2D" type="Camera2D" parent="." unique_id=1276113687]
-physics_interpolation_mode = 1
-top_level = true
-position = Vector2(539, 1640)
-limit_enabled = false
-limit_left = -400
-limit_top = 72
-limit_right = 2100
-limit_bottom = 2000
-editor_draw_limits = true
-
-[node name="PhantomCameraHost" type="Node" parent="Camera2D" unique_id=92378583]
-process_priority = 300
-process_physics_priority = 300
-script = ExtResource("38_rk4u1")
-metadata/_custom_type_script = "uid://bd046eokvcnu2"
 
 [node name="Unlockers" type="Node" parent="." unique_id=533536039]
 
