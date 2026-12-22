@@ -83,13 +83,10 @@
 [ext_resource type="SpriteFrames" uid="uid://3ujiuhj7wpm2" path="res://scenes/game_elements/characters/enemies/throwing_enemy/components/inkdrinker_frames_red.tres" id="76_m2umb"]
 [ext_resource type="SpriteFrames" uid="uid://dtoylirwywk0j" path="res://scenes/game_elements/characters/components/sprite_frames/storyweaver_blue.tres" id="76_m004k"]
 [ext_resource type="SpriteFrames" uid="uid://b3r84ksew5djp" path="res://scenes/game_elements/characters/enemies/throwing_enemy/components/inkdrinker_frames_purple.tres" id="77_2bcft"]
-[ext_resource type="Script" uid="uid://bd046eokvcnu2" path="res://addons/phantom_camera/scripts/phantom_camera_host/phantom_camera_host.gd" id="78_c22dx"]
 [ext_resource type="SpriteFrames" uid="uid://dlfoef2mix3cp" path="res://scenes/game_elements/characters/enemies/throwing_enemy/components/inkdrinker_frames_gray.tres" id="78_mcd7y"]
-[ext_resource type="Script" uid="uid://bnaskeqx1ecq7" path="res://scenes/dev/basics/sprites_museum/components/room_area.gd" id="79_s5t5g"]
+[ext_resource type="Script" uid="uid://8lfinrcaos74" path="res://addons/camera_switcher/camera_switch_area.gd" id="79_s5t5g"]
 [ext_resource type="SpriteFrames" uid="uid://xolbc1j4a62f" path="res://scenes/game_elements/characters/enemies/guard/components/storyvore_frames_blue.tres" id="79_tqn24"]
-[ext_resource type="Script" uid="uid://bhexx6mj1xv3q" path="res://addons/phantom_camera/scripts/phantom_camera/phantom_camera_2d.gd" id="79_x201m"]
 [ext_resource type="SpriteFrames" uid="uid://cef5icyj04nc3" path="res://scenes/game_elements/characters/enemies/guard/components/storyvore_frames_green.tres" id="80_7mioo"]
-[ext_resource type="Script" uid="uid://8umksf8e80fw" path="res://addons/phantom_camera/scripts/resources/tween_resource.gd" id="80_s5t5g"]
 [ext_resource type="SpriteFrames" uid="uid://qwlhm21ndgn2" path="res://scenes/game_elements/characters/enemies/guard/components/storyvore_frames_yellow.tres" id="81_p4xru"]
 [ext_resource type="SpriteFrames" uid="uid://debgqvx62xx5o" path="res://scenes/game_elements/characters/enemies/guard/components/storyvore_frames_red.tres" id="82_j4lix"]
 [ext_resource type="SpriteFrames" uid="uid://bq2aje2i86ynp" path="res://scenes/game_elements/characters/enemies/guard/components/storyvore_frames_purple.tres" id="83_jp4uc"]
@@ -328,13 +325,6 @@
 [ext_resource type="Texture2D" uid="uid://6bf8rum68wq3" path="res://assets/first_party/collectibles/world_imagination.png" id="world_imagination"]
 [ext_resource type="Texture2D" uid="uid://5wscjc8yqqts" path="res://assets/first_party/collectibles/world_memory.png" id="world_memory"]
 [ext_resource type="Texture2D" uid="uid://cepg1o3ihp055" path="res://assets/first_party/collectibles/world_spirit.png" id="world_spirit"]
-
-[sub_resource type="Resource" id="Resource_k4gqu"]
-script = ExtResource("80_s5t5g")
-
-[sub_resource type="Resource" id="Resource_kthof"]
-script = ExtResource("80_s5t5g")
-transition = 4
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_fhnvg"]
 size = Vector2(1280, 768)
@@ -2000,31 +1990,10 @@ position = Vector2(608, 416)
 player_name = "StoryWeaver"
 sprite_frames = ExtResource("76_m004k")
 
-[node name="PhantomCamera2D" type="Node2D" parent="OnTheGround/Player" unique_id=637185439 node_paths=PackedStringArray("follow_target")]
-top_level = true
-position = Vector2(608, 416)
-script = ExtResource("79_x201m")
-priority = 10
-follow_mode = 2
-follow_target = NodePath("..")
-tween_resource = SubResource("Resource_k4gqu")
-tween_on_load = false
-follow_damping = true
-draw_limits = true
-metadata/_custom_type_script = "uid://bhexx6mj1xv3q"
-metadata/_edit_lock_ = true
-
 [node name="Camera2D" type="Camera2D" parent="OnTheGround/Player" unique_id=1621935910]
 physics_interpolation_mode = 1
-top_level = true
-position = Vector2(608, 416)
 editor_draw_limits = true
-
-[node name="PhantomCameraHost" type="Node" parent="OnTheGround/Player/Camera2D" unique_id=1318762368]
-process_priority = 300
-process_physics_priority = 300
-script = ExtResource("78_c22dx")
-metadata/_custom_type_script = "uid://bd046eokvcnu2"
+position_smoothing_enabled = true
 
 [node name="Sign" parent="OnTheGround" unique_id=1579530966 instance=ExtResource("224_64ky7")]
 position = Vector2(560, 672)
@@ -2104,16 +2073,10 @@ animated_sprites = [NodePath("../../EternalLoomsRoom/EternalLooms/Blue"), NodePa
 [node name="RoomArea" type="Area2D" parent="." unique_id=1762956851 node_paths=PackedStringArray("camera")]
 position = Vector2(608, 384)
 script = ExtResource("79_s5t5g")
-camera = NodePath("PhantomCamera2D")
+camera = NodePath("Camera2D")
 metadata/_edit_lock_ = true
 
-[node name="PhantomCamera2D" type="Node2D" parent="RoomArea" unique_id=1372366740]
-script = ExtResource("79_x201m")
-tween_resource = SubResource("Resource_kthof")
-tween_on_load = false
-follow_damping = true
-draw_limits = true
-metadata/_custom_type_script = "uid://bhexx6mj1xv3q"
+[node name="Camera2D" type="Camera2D" parent="RoomArea" unique_id=1372366740]
 metadata/_edit_lock_ = true
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="RoomArea" unique_id=1106700950]
@@ -2121,20 +2084,13 @@ shape = SubResource("RectangleShape2D_fhnvg")
 debug_color = Color(0, 0.6, 0.69803923, 0)
 metadata/_edit_lock_ = true
 
-[node name="RoomArea2" type="Area2D" parent="." unique_id=1100349689 node_paths=PackedStringArray("camera", "animation_chooser_sign")]
+[node name="RoomArea2" type="Area2D" parent="." unique_id=1100349689 node_paths=PackedStringArray("camera")]
 position = Vector2(1888, 384)
 script = ExtResource("79_s5t5g")
-camera = NodePath("PhantomCamera2D")
-animation_chooser_sign = NodePath("../OnTheGround/AnimationChooserSign")
+camera = NodePath("Camera2D")
 metadata/_edit_lock_ = true
 
-[node name="PhantomCamera2D" type="Node2D" parent="RoomArea2" unique_id=1449394677]
-script = ExtResource("79_x201m")
-tween_resource = SubResource("Resource_kthof")
-tween_on_load = false
-follow_damping = true
-draw_limits = true
-metadata/_custom_type_script = "uid://bhexx6mj1xv3q"
+[node name="Camera2D" type="Camera2D" parent="RoomArea2" unique_id=1449394677]
 metadata/_edit_lock_ = true
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="RoomArea2" unique_id=1378446254]
@@ -2142,20 +2098,13 @@ shape = SubResource("RectangleShape2D_fhnvg")
 debug_color = Color(0, 0.6, 0.69803923, 0)
 metadata/_edit_lock_ = true
 
-[node name="RoomArea3" type="Area2D" parent="." unique_id=1383312673 node_paths=PackedStringArray("camera", "animation_chooser_sign")]
+[node name="RoomArea3" type="Area2D" parent="." unique_id=1383312673 node_paths=PackedStringArray("camera")]
 position = Vector2(-672, 384)
 script = ExtResource("79_s5t5g")
-camera = NodePath("PhantomCamera2D")
-animation_chooser_sign = NodePath("../OnTheGround/AnimationChooserSign2")
+camera = NodePath("Camera2D")
 metadata/_edit_lock_ = true
 
-[node name="PhantomCamera2D" type="Node2D" parent="RoomArea3" unique_id=603854396]
-script = ExtResource("79_x201m")
-tween_resource = SubResource("Resource_kthof")
-tween_on_load = false
-follow_damping = true
-draw_limits = true
-metadata/_custom_type_script = "uid://bhexx6mj1xv3q"
+[node name="Camera2D" type="Camera2D" parent="RoomArea3" unique_id=603854396]
 metadata/_edit_lock_ = true
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="RoomArea3" unique_id=351918679]
@@ -2163,20 +2112,13 @@ shape = SubResource("RectangleShape2D_fhnvg")
 debug_color = Color(0, 0.6, 0.69803923, 0)
 metadata/_edit_lock_ = true
 
-[node name="RoomArea4" type="Area2D" parent="." unique_id=1146161149 node_paths=PackedStringArray("camera", "animation_chooser_sign")]
+[node name="RoomArea4" type="Area2D" parent="." unique_id=1146161149 node_paths=PackedStringArray("camera")]
 position = Vector2(-672, 1152)
 script = ExtResource("79_s5t5g")
-camera = NodePath("PhantomCamera2D")
-animation_chooser_sign = NodePath("../OnTheGround/AnimationChooserSign3")
+camera = NodePath("Camera2D")
 metadata/_edit_lock_ = true
 
-[node name="PhantomCamera2D" type="Node2D" parent="RoomArea4" unique_id=421190105]
-script = ExtResource("79_x201m")
-tween_resource = SubResource("Resource_kthof")
-tween_on_load = false
-follow_damping = true
-draw_limits = true
-metadata/_custom_type_script = "uid://bhexx6mj1xv3q"
+[node name="Camera2D" type="Camera2D" parent="RoomArea4" unique_id=421190105]
 metadata/_edit_lock_ = true
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="RoomArea4" unique_id=1274928216]
@@ -2184,20 +2126,13 @@ shape = SubResource("RectangleShape2D_fhnvg")
 debug_color = Color(0, 0.6, 0.69803923, 0)
 metadata/_edit_lock_ = true
 
-[node name="RoomArea5" type="Area2D" parent="." unique_id=1463403549 node_paths=PackedStringArray("camera", "animation_chooser_sign")]
+[node name="RoomArea5" type="Area2D" parent="." unique_id=1463403549 node_paths=PackedStringArray("camera")]
 position = Vector2(608, 1152)
 script = ExtResource("79_s5t5g")
-camera = NodePath("PhantomCamera2D")
-animation_chooser_sign = NodePath("../OnTheGround/AnimationChooserSign4")
+camera = NodePath("Camera2D")
 metadata/_edit_lock_ = true
 
-[node name="PhantomCamera2D" type="Node2D" parent="RoomArea5" unique_id=632833297]
-script = ExtResource("79_x201m")
-tween_resource = SubResource("Resource_kthof")
-tween_on_load = false
-follow_damping = true
-draw_limits = true
-metadata/_custom_type_script = "uid://bhexx6mj1xv3q"
+[node name="Camera2D" type="Camera2D" parent="RoomArea5" unique_id=632833297]
 metadata/_edit_lock_ = true
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="RoomArea5" unique_id=116261487]
@@ -2205,20 +2140,13 @@ shape = SubResource("RectangleShape2D_fhnvg")
 debug_color = Color(0, 0.6, 0.69803923, 0)
 metadata/_edit_lock_ = true
 
-[node name="RoomArea6" type="Area2D" parent="." unique_id=1515347392 node_paths=PackedStringArray("camera", "animation_chooser_sign")]
+[node name="RoomArea6" type="Area2D" parent="." unique_id=1515347392 node_paths=PackedStringArray("camera")]
 position = Vector2(1888, 1152)
 script = ExtResource("79_s5t5g")
-camera = NodePath("PhantomCamera2D")
-animation_chooser_sign = NodePath("../OnTheGround/AnimationChooserSign5")
+camera = NodePath("Camera2D")
 metadata/_edit_lock_ = true
 
-[node name="PhantomCamera2D" type="Node2D" parent="RoomArea6" unique_id=747209905]
-script = ExtResource("79_x201m")
-tween_resource = SubResource("Resource_kthof")
-tween_on_load = false
-follow_damping = true
-draw_limits = true
-metadata/_custom_type_script = "uid://bhexx6mj1xv3q"
+[node name="Camera2D" type="Camera2D" parent="RoomArea6" unique_id=747209905]
 metadata/_edit_lock_ = true
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="RoomArea6" unique_id=2031413318]
@@ -2226,20 +2154,13 @@ shape = SubResource("RectangleShape2D_fhnvg")
 debug_color = Color(0, 0.6, 0.69803923, 0)
 metadata/_edit_lock_ = true
 
-[node name="RoomArea7" type="Area2D" parent="." unique_id=1484693231 node_paths=PackedStringArray("camera", "animation_chooser_sign")]
+[node name="RoomArea7" type="Area2D" parent="." unique_id=1484693231 node_paths=PackedStringArray("camera")]
 position = Vector2(1888, 1920)
 script = ExtResource("79_s5t5g")
-camera = NodePath("PhantomCamera2D")
-animation_chooser_sign = NodePath("../OnTheGround/AnimationChooserSign6")
+camera = NodePath("Camera2D")
 metadata/_edit_lock_ = true
 
-[node name="PhantomCamera2D" type="Node2D" parent="RoomArea7" unique_id=1517936772]
-script = ExtResource("79_x201m")
-tween_resource = SubResource("Resource_kthof")
-tween_on_load = false
-follow_damping = true
-draw_limits = true
-metadata/_custom_type_script = "uid://bhexx6mj1xv3q"
+[node name="Camera2D" type="Camera2D" parent="RoomArea7" unique_id=1517936772]
 metadata/_edit_lock_ = true
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="RoomArea7" unique_id=604645182]
@@ -2250,16 +2171,10 @@ metadata/_edit_lock_ = true
 [node name="RoomArea8" type="Area2D" parent="." unique_id=1934941411 node_paths=PackedStringArray("camera")]
 position = Vector2(-672, -384)
 script = ExtResource("79_s5t5g")
-camera = NodePath("PhantomCamera2D")
+camera = NodePath("Camera2D")
 metadata/_edit_lock_ = true
 
-[node name="PhantomCamera2D" type="Node2D" parent="RoomArea8" unique_id=60057825]
-script = ExtResource("79_x201m")
-tween_resource = SubResource("Resource_kthof")
-tween_on_load = false
-follow_damping = true
-draw_limits = true
-metadata/_custom_type_script = "uid://bhexx6mj1xv3q"
+[node name="Camera2D" type="Camera2D" parent="RoomArea8" unique_id=60057825]
 metadata/_edit_lock_ = true
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="RoomArea8" unique_id=789515117]
@@ -2270,16 +2185,10 @@ metadata/_edit_lock_ = true
 [node name="RoomArea9" type="Area2D" parent="." unique_id=1807580680 node_paths=PackedStringArray("camera")]
 position = Vector2(608, -384)
 script = ExtResource("79_s5t5g")
-camera = NodePath("PhantomCamera2D")
+camera = NodePath("Camera2D")
 metadata/_edit_lock_ = true
 
-[node name="PhantomCamera2D" type="Node2D" parent="RoomArea9" unique_id=1605055296]
-script = ExtResource("79_x201m")
-tween_resource = SubResource("Resource_kthof")
-tween_on_load = false
-follow_damping = true
-draw_limits = true
-metadata/_custom_type_script = "uid://bhexx6mj1xv3q"
+[node name="Camera2D" type="Camera2D" parent="RoomArea9" unique_id=1605055296]
 metadata/_edit_lock_ = true
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="RoomArea9" unique_id=1745597786]
@@ -2290,16 +2199,10 @@ metadata/_edit_lock_ = true
 [node name="RoomArea10" type="Area2D" parent="." unique_id=269988467 node_paths=PackedStringArray("camera")]
 position = Vector2(1888, -384)
 script = ExtResource("79_s5t5g")
-camera = NodePath("PhantomCamera2D")
+camera = NodePath("Camera2D")
 metadata/_edit_lock_ = true
 
-[node name="PhantomCamera2D" type="Node2D" parent="RoomArea10" unique_id=1303740594]
-script = ExtResource("79_x201m")
-tween_resource = SubResource("Resource_kthof")
-tween_on_load = false
-follow_damping = true
-draw_limits = true
-metadata/_custom_type_script = "uid://bhexx6mj1xv3q"
+[node name="Camera2D" type="Camera2D" parent="RoomArea10" unique_id=1303740594]
 metadata/_edit_lock_ = true
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="RoomArea10" unique_id=404045732]
@@ -2310,16 +2213,10 @@ metadata/_edit_lock_ = true
 [node name="RoomArea11" type="Area2D" parent="." unique_id=895508875 node_paths=PackedStringArray("camera")]
 position = Vector2(-672, -1152)
 script = ExtResource("79_s5t5g")
-camera = NodePath("PhantomCamera2D")
+camera = NodePath("Camera2D")
 metadata/_edit_lock_ = true
 
-[node name="PhantomCamera2D" type="Node2D" parent="RoomArea11" unique_id=1294132926]
-script = ExtResource("79_x201m")
-tween_resource = SubResource("Resource_kthof")
-tween_on_load = false
-follow_damping = true
-draw_limits = true
-metadata/_custom_type_script = "uid://bhexx6mj1xv3q"
+[node name="Camera2D" type="Camera2D" parent="RoomArea11" unique_id=1294132926]
 metadata/_edit_lock_ = true
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="RoomArea11" unique_id=2052424798]
@@ -2327,20 +2224,13 @@ shape = SubResource("RectangleShape2D_fhnvg")
 debug_color = Color(0, 0.6, 0.69803923, 0)
 metadata/_edit_lock_ = true
 
-[node name="RoomArea12" type="Area2D" parent="." unique_id=7137691 node_paths=PackedStringArray("camera", "animation_chooser_sign")]
+[node name="RoomArea12" type="Area2D" parent="." unique_id=7137691 node_paths=PackedStringArray("camera")]
 position = Vector2(608, -1152)
 script = ExtResource("79_s5t5g")
-camera = NodePath("PhantomCamera2D")
-animation_chooser_sign = NodePath("../OnTheGround/AnimationChooserSign14")
+camera = NodePath("Camera2D")
 metadata/_edit_lock_ = true
 
-[node name="PhantomCamera2D" type="Node2D" parent="RoomArea12" unique_id=728880157]
-script = ExtResource("79_x201m")
-tween_resource = SubResource("Resource_kthof")
-tween_on_load = false
-follow_damping = true
-draw_limits = true
-metadata/_custom_type_script = "uid://bhexx6mj1xv3q"
+[node name="Camera2D" type="Camera2D" parent="RoomArea12" unique_id=728880157]
 metadata/_edit_lock_ = true
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="RoomArea12" unique_id=794395950]
@@ -2351,16 +2241,10 @@ metadata/_edit_lock_ = true
 [node name="RoomArea13" type="Area2D" parent="." unique_id=1653661306 node_paths=PackedStringArray("camera")]
 position = Vector2(1888, -1152)
 script = ExtResource("79_s5t5g")
-camera = NodePath("PhantomCamera2D")
+camera = NodePath("Camera2D")
 metadata/_edit_lock_ = true
 
-[node name="PhantomCamera2D" type="Node2D" parent="RoomArea13" unique_id=1101176058]
-script = ExtResource("79_x201m")
-tween_resource = SubResource("Resource_kthof")
-tween_on_load = false
-follow_damping = true
-draw_limits = true
-metadata/_custom_type_script = "uid://bhexx6mj1xv3q"
+[node name="Camera2D" type="Camera2D" parent="RoomArea13" unique_id=1101176058]
 metadata/_edit_lock_ = true
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="RoomArea13" unique_id=1489330080]
@@ -2368,20 +2252,13 @@ shape = SubResource("RectangleShape2D_fhnvg")
 debug_color = Color(0, 0.6, 0.69803923, 0)
 metadata/_edit_lock_ = true
 
-[node name="RoomArea14" type="Area2D" parent="." unique_id=1152600834 node_paths=PackedStringArray("camera", "animation_chooser_sign")]
+[node name="RoomArea14" type="Area2D" parent="." unique_id=1152600834 node_paths=PackedStringArray("camera")]
 position = Vector2(608, -1920)
 script = ExtResource("79_s5t5g")
-camera = NodePath("PhantomCamera2D")
-animation_chooser_sign = NodePath("../OnTheGround/AnimationChooserSign7")
+camera = NodePath("Camera2D")
 metadata/_edit_lock_ = true
 
-[node name="PhantomCamera2D" type="Node2D" parent="RoomArea14" unique_id=1252719006]
-script = ExtResource("79_x201m")
-tween_resource = SubResource("Resource_kthof")
-tween_on_load = false
-follow_damping = true
-draw_limits = true
-metadata/_custom_type_script = "uid://bhexx6mj1xv3q"
+[node name="Camera2D" type="Camera2D" parent="RoomArea14" unique_id=1252719006]
 metadata/_edit_lock_ = true
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="RoomArea14" unique_id=1301950071]
@@ -2389,20 +2266,13 @@ shape = SubResource("RectangleShape2D_fhnvg")
 debug_color = Color(0, 0.6, 0.69803923, 0)
 metadata/_edit_lock_ = true
 
-[node name="RoomArea15" type="Area2D" parent="." unique_id=1451414371 node_paths=PackedStringArray("camera", "animation_chooser_sign")]
+[node name="RoomArea15" type="Area2D" parent="." unique_id=1451414371 node_paths=PackedStringArray("camera")]
 position = Vector2(3168, 384)
 script = ExtResource("79_s5t5g")
-camera = NodePath("PhantomCamera2D")
-animation_chooser_sign = NodePath("../OnTheGround/AnimationChooserSign8")
+camera = NodePath("Camera2D")
 metadata/_edit_lock_ = true
 
-[node name="PhantomCamera2D" type="Node2D" parent="RoomArea15" unique_id=1599004178]
-script = ExtResource("79_x201m")
-tween_resource = SubResource("Resource_kthof")
-tween_on_load = false
-follow_damping = true
-draw_limits = true
-metadata/_custom_type_script = "uid://bhexx6mj1xv3q"
+[node name="Camera2D" type="Camera2D" parent="RoomArea15" unique_id=1599004178]
 metadata/_edit_lock_ = true
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="RoomArea15" unique_id=1295307951]
@@ -2410,20 +2280,13 @@ shape = SubResource("RectangleShape2D_fhnvg")
 debug_color = Color(0, 0.6, 0.69803923, 0)
 metadata/_edit_lock_ = true
 
-[node name="RoomArea16" type="Area2D" parent="." unique_id=857092746 node_paths=PackedStringArray("camera", "animation_chooser_sign")]
+[node name="RoomArea16" type="Area2D" parent="." unique_id=857092746 node_paths=PackedStringArray("camera")]
 position = Vector2(608, 1920)
 script = ExtResource("79_s5t5g")
-camera = NodePath("PhantomCamera2D")
-animation_chooser_sign = NodePath("../OnTheGround/AnimationChooserSign9")
+camera = NodePath("Camera2D")
 metadata/_edit_lock_ = true
 
-[node name="PhantomCamera2D" type="Node2D" parent="RoomArea16" unique_id=1866028307]
-script = ExtResource("79_x201m")
-tween_resource = SubResource("Resource_kthof")
-tween_on_load = false
-follow_damping = true
-draw_limits = true
-metadata/_custom_type_script = "uid://bhexx6mj1xv3q"
+[node name="Camera2D" type="Camera2D" parent="RoomArea16" unique_id=1866028307]
 metadata/_edit_lock_ = true
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="RoomArea16" unique_id=701532561]
@@ -2431,20 +2294,13 @@ shape = SubResource("RectangleShape2D_fhnvg")
 debug_color = Color(0, 0.6, 0.69803923, 0)
 metadata/_edit_lock_ = true
 
-[node name="RoomArea17" type="Area2D" parent="." unique_id=1504613972 node_paths=PackedStringArray("camera", "animation_chooser_sign")]
+[node name="RoomArea17" type="Area2D" parent="." unique_id=1504613972 node_paths=PackedStringArray("camera")]
 position = Vector2(-1952, 384)
 script = ExtResource("79_s5t5g")
-camera = NodePath("PhantomCamera2D")
-animation_chooser_sign = NodePath("../OnTheGround/AnimationChooserSign10")
+camera = NodePath("Camera2D")
 metadata/_edit_lock_ = true
 
-[node name="PhantomCamera2D" type="Node2D" parent="RoomArea17" unique_id=651199083]
-script = ExtResource("79_x201m")
-tween_resource = SubResource("Resource_kthof")
-tween_on_load = false
-follow_damping = true
-draw_limits = true
-metadata/_custom_type_script = "uid://bhexx6mj1xv3q"
+[node name="Camera2D" type="Camera2D" parent="RoomArea17" unique_id=651199083]
 metadata/_edit_lock_ = true
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="RoomArea17" unique_id=943438281]
@@ -2452,20 +2308,13 @@ shape = SubResource("RectangleShape2D_fhnvg")
 debug_color = Color(0, 0.6, 0.69803923, 0)
 metadata/_edit_lock_ = true
 
-[node name="RoomArea18" type="Area2D" parent="." unique_id=778040806 node_paths=PackedStringArray("camera", "animation_chooser_sign")]
+[node name="RoomArea18" type="Area2D" parent="." unique_id=778040806 node_paths=PackedStringArray("camera")]
 position = Vector2(-1952, 1152)
 script = ExtResource("79_s5t5g")
-camera = NodePath("PhantomCamera2D")
-animation_chooser_sign = NodePath("../OnTheGround/AnimationChooserSign11")
+camera = NodePath("Camera2D")
 metadata/_edit_lock_ = true
 
-[node name="PhantomCamera2D" type="Node2D" parent="RoomArea18" unique_id=751007590]
-script = ExtResource("79_x201m")
-tween_resource = SubResource("Resource_kthof")
-tween_on_load = false
-follow_damping = true
-draw_limits = true
-metadata/_custom_type_script = "uid://bhexx6mj1xv3q"
+[node name="Camera2D" type="Camera2D" parent="RoomArea18" unique_id=751007590]
 metadata/_edit_lock_ = true
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="RoomArea18" unique_id=2077344087]
@@ -2473,20 +2322,13 @@ shape = SubResource("RectangleShape2D_fhnvg")
 debug_color = Color(0, 0.6, 0.69803923, 0)
 metadata/_edit_lock_ = true
 
-[node name="RoomArea19" type="Area2D" parent="." unique_id=48440555 node_paths=PackedStringArray("camera", "animation_chooser_sign")]
+[node name="RoomArea19" type="Area2D" parent="." unique_id=48440555 node_paths=PackedStringArray("camera")]
 position = Vector2(-672, -1920)
 script = ExtResource("79_s5t5g")
-camera = NodePath("PhantomCamera2D")
-animation_chooser_sign = NodePath("../OnTheGround/AnimationChooserSign12")
+camera = NodePath("Camera2D")
 metadata/_edit_lock_ = true
 
-[node name="PhantomCamera2D" type="Node2D" parent="RoomArea19" unique_id=275631541]
-script = ExtResource("79_x201m")
-tween_resource = SubResource("Resource_kthof")
-tween_on_load = false
-follow_damping = true
-draw_limits = true
-metadata/_custom_type_script = "uid://bhexx6mj1xv3q"
+[node name="Camera2D" type="Camera2D" parent="RoomArea19" unique_id=275631541]
 metadata/_edit_lock_ = true
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="RoomArea19" unique_id=1262462756]
@@ -2494,20 +2336,13 @@ shape = SubResource("RectangleShape2D_fhnvg")
 debug_color = Color(0, 0.6, 0.69803923, 0)
 metadata/_edit_lock_ = true
 
-[node name="RoomArea20" type="Area2D" parent="." unique_id=843614559 node_paths=PackedStringArray("camera", "animation_chooser_sign")]
+[node name="RoomArea20" type="Area2D" parent="." unique_id=843614559 node_paths=PackedStringArray("camera")]
 position = Vector2(1888, -1920)
 script = ExtResource("79_s5t5g")
-camera = NodePath("PhantomCamera2D")
-animation_chooser_sign = NodePath("../OnTheGround/AnimationChooserSign13")
+camera = NodePath("Camera2D")
 metadata/_edit_lock_ = true
 
-[node name="PhantomCamera2D" type="Node2D" parent="RoomArea20" unique_id=46948418]
-script = ExtResource("79_x201m")
-tween_resource = SubResource("Resource_kthof")
-tween_on_load = false
-follow_damping = true
-draw_limits = true
-metadata/_custom_type_script = "uid://bhexx6mj1xv3q"
+[node name="Camera2D" type="Camera2D" parent="RoomArea20" unique_id=46948418]
 metadata/_edit_lock_ = true
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="RoomArea20" unique_id=1372878984]
@@ -2529,3 +2364,32 @@ position = Vector2(3712, 416)
 script = ExtResource("317_hqjwr")
 look_at_side_on_spawn = -1
 metadata/_custom_type_script = "uid://0enyu5v4ra34"
+
+[connection signal="player_entered" from="RoomArea2" to="OnTheGround/AnimationChooserSign" method="play_idle_animations"]
+[connection signal="player_exited" from="RoomArea2" to="OnTheGround/AnimationChooserSign" method="stop_animations"]
+[connection signal="player_entered" from="RoomArea3" to="OnTheGround/AnimationChooserSign2" method="play_idle_animations"]
+[connection signal="player_exited" from="RoomArea3" to="OnTheGround/AnimationChooserSign2" method="stop_animations"]
+[connection signal="player_entered" from="RoomArea4" to="OnTheGround/AnimationChooserSign3" method="play_idle_animations"]
+[connection signal="player_exited" from="RoomArea4" to="OnTheGround/AnimationChooserSign3" method="stop_animations"]
+[connection signal="player_entered" from="RoomArea5" to="OnTheGround/AnimationChooserSign4" method="play_idle_animations"]
+[connection signal="player_exited" from="RoomArea5" to="OnTheGround/AnimationChooserSign4" method="stop_animations"]
+[connection signal="player_entered" from="RoomArea6" to="OnTheGround/AnimationChooserSign5" method="play_idle_animations"]
+[connection signal="player_exited" from="RoomArea6" to="OnTheGround/AnimationChooserSign5" method="stop_animations"]
+[connection signal="player_entered" from="RoomArea7" to="OnTheGround/AnimationChooserSign6" method="play_idle_animations"]
+[connection signal="player_exited" from="RoomArea7" to="OnTheGround/AnimationChooserSign6" method="stop_animations"]
+[connection signal="player_entered" from="RoomArea12" to="OnTheGround/AnimationChooserSign14" method="play_idle_animations"]
+[connection signal="player_exited" from="RoomArea12" to="OnTheGround/AnimationChooserSign14" method="stop_animations"]
+[connection signal="player_entered" from="RoomArea14" to="OnTheGround/AnimationChooserSign7" method="play_idle_animations"]
+[connection signal="player_exited" from="RoomArea14" to="OnTheGround/AnimationChooserSign7" method="stop_animations"]
+[connection signal="player_entered" from="RoomArea15" to="OnTheGround/AnimationChooserSign8" method="play_idle_animations"]
+[connection signal="player_exited" from="RoomArea15" to="OnTheGround/AnimationChooserSign8" method="stop_animations"]
+[connection signal="player_entered" from="RoomArea16" to="OnTheGround/AnimationChooserSign9" method="play_idle_animations"]
+[connection signal="player_exited" from="RoomArea16" to="OnTheGround/AnimationChooserSign9" method="stop_animations"]
+[connection signal="player_entered" from="RoomArea17" to="OnTheGround/AnimationChooserSign10" method="play_idle_animations"]
+[connection signal="player_exited" from="RoomArea17" to="OnTheGround/AnimationChooserSign10" method="stop_animations"]
+[connection signal="player_entered" from="RoomArea18" to="OnTheGround/AnimationChooserSign11" method="play_idle_animations"]
+[connection signal="player_exited" from="RoomArea18" to="OnTheGround/AnimationChooserSign11" method="stop_animations"]
+[connection signal="player_entered" from="RoomArea19" to="OnTheGround/AnimationChooserSign12" method="play_idle_animations"]
+[connection signal="player_exited" from="RoomArea19" to="OnTheGround/AnimationChooserSign12" method="stop_animations"]
+[connection signal="player_entered" from="RoomArea20" to="OnTheGround/AnimationChooserSign13" method="play_idle_animations"]
+[connection signal="player_exited" from="RoomArea20" to="OnTheGround/AnimationChooserSign13" method="stop_animations"]

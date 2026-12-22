@@ -26,11 +26,8 @@
 [ext_resource type="PackedScene" uid="uid://covsdqqsd6rsy" path="res://scenes/game_elements/props/sign/sign.tscn" id="14_r04sh"]
 [ext_resource type="SpriteFrames" uid="uid://dfthhmtn4x3t8" path="res://scenes/game_elements/props/decoration/bush/components/bush_spriteframes_yellow_small.tres" id="15_g2rto"]
 [ext_resource type="PackedScene" uid="uid://bbsc3wssndtfe" path="res://scenes/game_elements/props/decoration/hiding_mushroom/hiding_mushroom.tscn" id="15_s0pn8"]
-[ext_resource type="Script" uid="uid://bd046eokvcnu2" path="res://addons/phantom_camera/scripts/phantom_camera_host/phantom_camera_host.gd" id="15_tsnue"]
 [ext_resource type="Script" uid="uid://dpw8lcjx68p3o" path="res://scenes/game_elements/fx/world_rewoven/components/tile_map_mask_bounds.gd" id="15_u3utn"]
 [ext_resource type="PackedScene" uid="uid://v3usqiwy5wpr" path="res://scenes/game_elements/props/decoration/rock/rock.tscn" id="16_kfcfu"]
-[ext_resource type="Script" uid="uid://bhexx6mj1xv3q" path="res://addons/phantom_camera/scripts/phantom_camera/phantom_camera_2d.gd" id="16_rrp37"]
-[ext_resource type="Script" uid="uid://8umksf8e80fw" path="res://addons/phantom_camera/scripts/resources/tween_resource.gd" id="17_j6nb3"]
 [ext_resource type="Texture2D" uid="uid://be3845r07rhkm" path="res://scenes/game_elements/props/buildings/house/components/wool_house_ruined_red.png" id="17_tsnue"]
 [ext_resource type="Texture2D" uid="uid://cy66l5b3uox84" path="res://scenes/game_elements/props/buildings/house/components/patchwork_house_damaged_red.png" id="18_rrp37"]
 [ext_resource type="Texture2D" uid="uid://0xceungm1p8a" path="res://scenes/game_elements/props/buildings/house/components/wool_house_damaged_red.png" id="19_j6nb3"]
@@ -52,6 +49,7 @@
 [ext_resource type="PackedScene" uid="uid://cf3cbl12wt6vr" path="res://scenes/game_elements/props/buildings/temple/temple.tscn" id="37_kgem8"]
 [ext_resource type="Resource" uid="uid://ck0wbckgm5un8" path="res://scenes/globals/game_state/inventory/memory.tres" id="46_u3utn"]
 [ext_resource type="PackedScene" uid="uid://dua6mynlw2ptw" path="res://scenes/game_elements/props/checkpoint/checkpoint.tscn" id="48_auh5r"]
+[ext_resource type="Script" uid="uid://leetrshsmb6e" path="res://scenes/game_logic/camera2d_behaviors/camera_limits_behavior.gd" id="camera_limits_behavior"]
 
 [sub_resource type="FastNoiseLite" id="FastNoiseLite_pditp"]
 seed = 5566756
@@ -87,12 +85,6 @@ size = Vector2(72, 351)
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_kgem8"]
 size = Vector2(108, 117)
-
-[sub_resource type="Resource" id="Resource_tsnue"]
-script = ExtResource("17_j6nb3")
-
-[sub_resource type="Resource" id="Resource_twlcp"]
-script = ExtResource("17_j6nb3")
 
 [sub_resource type="Curve2D" id="Curve2D_wy2h8"]
 _data = {
@@ -243,18 +235,10 @@ collision_layer = 0
 position = Vector2(2463, -1139)
 shape = SubResource("RectangleShape2D_kgem8")
 
-[node name="WholeSceneCamera" type="Node2D" parent="." unique_id=1864785338 node_paths=PackedStringArray("follow_targets")]
-top_level = true
+[node name="WholeSceneCamera" type="Camera2D" parent="." unique_id=1864785338]
 position = Vector2(2049, 1436)
-script = ExtResource("16_rrp37")
-follow_mode = 3
-follow_targets = [NodePath("../OnTheGround/Props/RuinedHouse"), NodePath("../OnTheGround/Temple")]
+enabled = false
 zoom = Vector2(0.33934253, 0.33934253)
-tween_resource = SubResource("Resource_tsnue")
-auto_zoom = true
-auto_zoom_min = 0.3
-draw_limits = true
-metadata/_custom_type_script = "uid://bhexx6mj1xv3q"
 
 [node name="OnTheGround" type="Node2D" parent="." unique_id=705126784]
 y_sort_enabled = true
@@ -266,33 +250,16 @@ sprite_frames = ExtResource("5_46vkj")
 
 [node name="Camera2D" type="Camera2D" parent="OnTheGround/Player" unique_id=1988400368]
 physics_interpolation_mode = 1
-top_level = true
-position = Vector2(38, 2855)
 limit_left = -1728
 limit_top = -64
 limit_right = 4928
 limit_bottom = 4416
+position_smoothing_enabled = true
 editor_draw_limits = true
 
-[node name="PhantomCameraHost" type="Node" parent="OnTheGround/Player/Camera2D" unique_id=1182778112]
-process_priority = 300
-process_physics_priority = 300
-script = ExtResource("15_tsnue")
-metadata/_custom_type_script = "uid://bd046eokvcnu2"
-
-[node name="PhantomCamera2D" type="Node2D" parent="OnTheGround/Player" unique_id=1725767536 node_paths=PackedStringArray("follow_target")]
-top_level = true
-position = Vector2(38, 2855)
-script = ExtResource("16_rrp37")
-priority = 10
-follow_mode = 2
-follow_target = NodePath("..")
-tween_resource = SubResource("Resource_twlcp")
-tween_on_load = false
-follow_damping = true
-draw_limits = true
-limit_target = NodePath("../../../TileMapLayers/Water")
-metadata/_custom_type_script = "uid://bhexx6mj1xv3q"
+[node name="CameraLimitsBehavior" type="Node" parent="OnTheGround/Player/Camera2D" unique_id=711217950 node_paths=PackedStringArray("tile_map_layer")]
+script = ExtResource("camera_limits_behavior")
+tile_map_layer = NodePath("../../../../TileMapLayers/Water")
 
 [node name="VoidSpreadingEnemy" parent="OnTheGround" unique_id=1727069559 node_paths=PackedStringArray("void_layer", "idle_patrol_path") instance=ExtResource("6_wtoj6")]
 position = Vector2(735, 3148)

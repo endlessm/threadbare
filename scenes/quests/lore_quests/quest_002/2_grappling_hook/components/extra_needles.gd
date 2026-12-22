@@ -3,7 +3,7 @@
 extends Node
 
 @export var extra_needles: Array[Node2D]
-@onready var helper_camera: PhantomCamera2D = %HelperCamera
+@onready var helper_camera: Camera2D = %HelperCamera
 
 
 func _ready() -> void:
@@ -13,12 +13,11 @@ func _ready() -> void:
 
 
 func add_extra_needles() -> void:
-	CameraUtilities.copy_current_camera_limits(helper_camera)
-	helper_camera.priority = 20
+	CameraSwitcher.switch_to(helper_camera)
 	await get_tree().create_timer(1.0).timeout
 	for n in extra_needles:
 		n.visible = true
 		n.process_mode = Node.PROCESS_MODE_INHERIT
 		await get_tree().create_timer(1.0).timeout
-	helper_camera.priority = 0
+	CameraSwitcher.switch_back(helper_camera)
 	await get_tree().create_timer(1.0).timeout

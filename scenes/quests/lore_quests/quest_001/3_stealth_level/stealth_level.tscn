@@ -1,7 +1,7 @@
 [gd_scene format=4 uid="uid://db6vhi7s2f37c"]
 
 [ext_resource type="Script" uid="uid://dnp0tjloec2d7" path="res://scenes/game_logic/stealth_game_logic.gd" id="1_f6lvl"]
-[ext_resource type="Script" uid="uid://cohjumppjssac" path="res://scenes/quests/lore_quests/quest_001/3_stealth_level/components/stealth_level.gd" id="1_qg4dv"]
+[ext_resource type="Script" uid="uid://8lfinrcaos74" path="res://addons/camera_switcher/camera_switch_area.gd" id="1_qg4dv"]
 [ext_resource type="PackedScene" uid="uid://2rbpl811wlv1" path="res://scenes/game_elements/props/background_music/background_music.tscn" id="1_t8tj0"]
 [ext_resource type="PackedScene" uid="uid://fuhl3l6gxq5k" path="res://scenes/game_elements/props/collectible_item/collectible_item.tscn" id="2_1b8xw"]
 [ext_resource type="AudioStream" uid="uid://qnqpd21qyfnc" path="res://assets/first_party/music/Threadbare_Stealth.ogg" id="2_p2u32"]
@@ -41,12 +41,9 @@
 [ext_resource type="SpriteFrames" uid="uid://3elulifvmamm" path="res://scenes/game_elements/props/checkpoint/components/knitwitch_frames_blue_dark.tres" id="27_lp8w2"]
 [ext_resource type="SpriteFrames" uid="uid://chqrsy2uornaf" path="res://scenes/game_elements/characters/enemies/guard/components/storyvoretorch_frames_red.tres" id="28_gtlgv"]
 [ext_resource type="SpriteFrames" uid="uid://clh0qxc8buapj" path="res://scenes/game_elements/props/checkpoint/components/knitwitch_frames_pink_dark.tres" id="28_h5xg2"]
-[ext_resource type="Script" uid="uid://bd046eokvcnu2" path="res://addons/phantom_camera/scripts/phantom_camera_host/phantom_camera_host.gd" id="28_xuyoh"]
 [ext_resource type="SpriteFrames" uid="uid://bkxrywxf40i1u" path="res://scenes/game_elements/props/checkpoint/components/knitwitch_frames_brown_dark.tres" id="29_5i2s8"]
-[ext_resource type="Script" uid="uid://bhexx6mj1xv3q" path="res://addons/phantom_camera/scripts/phantom_camera/phantom_camera_2d.gd" id="29_86cpf"]
 [ext_resource type="SpriteFrames" uid="uid://cf4cepdtde4gr" path="res://scenes/game_elements/characters/enemies/guard/components/storyvoretorch_frames_gray.tres" id="29_pld6d"]
 [ext_resource type="SpriteFrames" uid="uid://d000bjl2xdg0g" path="res://scenes/game_elements/props/checkpoint/components/knitwitch_frames_green_pale.tres" id="30_8dune"]
-[ext_resource type="Script" uid="uid://8umksf8e80fw" path="res://addons/phantom_camera/scripts/resources/tween_resource.gd" id="30_qg4dv"]
 [ext_resource type="SpriteFrames" uid="uid://dmls18v7n7g21" path="res://scenes/game_elements/characters/enemies/guard/components/storyvoretorch_frames_yellow.tres" id="30_xddmm"]
 [ext_resource type="SpriteFrames" uid="uid://tchths61dylv" path="res://scenes/game_elements/characters/enemies/guard/components/storyvoretorch_frames_green.tres" id="31_fl2gg"]
 [ext_resource type="SpriteFrames" uid="uid://debgqvx62xx5o" path="res://scenes/game_elements/characters/enemies/guard/components/storyvore_frames_red.tres" id="32_pld6d"]
@@ -60,9 +57,7 @@
 [ext_resource type="Script" uid="uid://cuoe7myo0nd5y" path="res://scenes/quests/lore_quests/quest_001/3_stealth_level/components/fix_bridge.gd" id="56_4qmxg"]
 [ext_resource type="PackedScene" uid="uid://ccpgw7k4rlmea" path="res://scenes/game_elements/props/decoration/crops/barley.tscn" id="61_qsk04"]
 [ext_resource type="PackedScene" uid="uid://c78fj5em5tpm5" path="res://scenes/game_elements/props/decoration/crops/carrot.tscn" id="62_xqyqm"]
-
-[sub_resource type="Resource" id="Resource_c2gs0"]
-script = ExtResource("30_qg4dv")
+[ext_resource type="Script" uid="uid://d1opkq41153a8" path="res://scenes/game_logic/camera2d_behaviors/camera_path_behavior.gd" id="camera_path_behavior"]
 
 [sub_resource type="Curve2D" id="Curve2D_vnsq3"]
 _data = {
@@ -169,23 +164,16 @@ point_count = 12
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_86cpf"]
 size = Vector2(656, 272)
 
-[sub_resource type="Resource" id="Resource_86cpf"]
-script = ExtResource("30_qg4dv")
-
 [sub_resource type="Curve2D" id="Curve2D_54yji"]
 _data = {
 "points": PackedVector2Array(0, 0, 0, 0, 96, -16, 0, 0, 0, 0, 160, 72, 0, 0, 0, 0, 1248, 72, 0, 0, 0, 0, 1312, -128)
 }
 point_count = 4
 
-[sub_resource type="Resource" id="Resource_54yji"]
-script = ExtResource("30_qg4dv")
-
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_54yji"]
 size = Vector2(52, 61)
 
 [node name="Level" type="Node2D" unique_id=1653863263]
-script = ExtResource("1_qg4dv")
 
 [node name="StealthGameLogic" type="Node" parent="." unique_id=884618699]
 script = ExtResource("1_f6lvl")
@@ -277,28 +265,12 @@ position = Vector2(640, 360)
 limit_left = 0
 limit_top = 0
 editor_draw_limits = true
+position_smoothing_enabled = true
 
-[node name="PhantomCameraHost" type="Node" parent="OnTheGround/Player/Camera2D" unique_id=986291691]
-process_priority = 300
-process_physics_priority = 300
-script = ExtResource("28_xuyoh")
-metadata/_custom_type_script = "uid://bd046eokvcnu2"
-
-[node name="DollyCamera" type="Node2D" parent="OnTheGround/Player" unique_id=103551485 node_paths=PackedStringArray("follow_target", "follow_path")]
-top_level = true
-position = Vector2(157.7328, 226.64305)
-script = ExtResource("29_86cpf")
-priority = 10
-follow_mode = 4
-follow_target = NodePath("..")
-follow_path = NodePath("../../../CameraStuff/CameraPath")
-tween_resource = SubResource("Resource_c2gs0")
-tween_on_load = false
-follow_damping = true
-draw_limits = true
-limit_left = 0
-limit_top = 0
-metadata/_custom_type_script = "uid://bhexx6mj1xv3q"
+[node name="CameraPathBehavior" type="Node" parent="OnTheGround/Player/Camera2D" unique_id=466202217 node_paths=PackedStringArray("follow_path", "target")]
+script = ExtResource("camera_path_behavior")
+follow_path = NodePath("../../../../CameraStuff/CameraPath")
+target = NodePath("../..")
 
 [node name="EnemyGuards" type="Node2D" parent="OnTheGround" unique_id=1913769214]
 y_sort_enabled = true
@@ -1056,25 +1028,25 @@ position = Vector2(7391, 701)
 [node name="CameraPath" type="Path2D" parent="CameraStuff" unique_id=685339766]
 curve = SubResource("Curve2D_86cpf")
 
-[node name="DeadEndArea" type="Area2D" parent="CameraStuff" unique_id=2067327247]
+[node name="DeadEndArea" type="Area2D" parent="CameraStuff" unique_id=2067327247 node_paths=PackedStringArray("camera")]
 position = Vector2(2624, 576)
 collision_layer = 0
+script = ExtResource("1_qg4dv")
+camera = NodePath("DeadEndCamera")
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="CameraStuff/DeadEndArea" unique_id=1935543321]
 position = Vector2(320, 128)
 shape = SubResource("RectangleShape2D_86cpf")
 
-[node name="DeadEndCamera" type="Node2D" parent="CameraStuff/DeadEndArea" unique_id=93706224]
+[node name="DeadEndCamera" type="Camera2D" parent="CameraStuff/DeadEndArea" unique_id=93706224]
 unique_name_in_owner = true
 position = Vector2(160, 128)
-script = ExtResource("29_86cpf")
-tween_resource = SubResource("Resource_86cpf")
-draw_limits = true
-metadata/_custom_type_script = "uid://bhexx6mj1xv3q"
 
-[node name="BridgeArea" type="Area2D" parent="CameraStuff" unique_id=201498372]
+[node name="BridgeArea" type="Area2D" parent="CameraStuff" unique_id=201498372 node_paths=PackedStringArray("camera")]
 position = Vector2(5536, 1376)
 collision_layer = 0
+script = ExtResource("1_qg4dv")
+camera = NodePath("BridgeCamera")
 
 [node name="CollisionPolygon2D" type="CollisionPolygon2D" parent="CameraStuff/BridgeArea" unique_id=2126311392]
 polygon = PackedVector2Array(112, 80, 1248, 80, 1360, -288, 1456, -288, 1584, 80, 1584, 304, -112, 304, -112, 80, -48, -96, 48, -96)
@@ -1082,18 +1054,15 @@ polygon = PackedVector2Array(112, 80, 1248, 80, 1360, -288, 1456, -288, 1584, 80
 [node name="BridgeCameraPath" type="Path2D" parent="CameraStuff/BridgeArea" unique_id=1494118878]
 curve = SubResource("Curve2D_54yji")
 
-[node name="BridgeCamera" type="Node2D" parent="CameraStuff/BridgeArea" unique_id=1495087817 node_paths=PackedStringArray("follow_target", "follow_path")]
+[node name="BridgeCamera" type="Camera2D" parent="CameraStuff/BridgeArea" unique_id=1495087817]
 unique_name_in_owner = true
-top_level = true
-position = Vector2(5632, 1360)
-script = ExtResource("29_86cpf")
-follow_mode = 4
-follow_target = NodePath("../../../OnTheGround/Player")
-follow_path = NodePath("../BridgeCameraPath")
-tween_resource = SubResource("Resource_54yji")
-follow_damping = true
-draw_limits = true
-metadata/_custom_type_script = "uid://bhexx6mj1xv3q"
+position = Vector2(96, -16)
+position_smoothing_enabled = true
+
+[node name="CameraPathBehavior" type="Node" parent="CameraStuff/BridgeArea/BridgeCamera" unique_id=1258895943 node_paths=PackedStringArray("follow_path", "target")]
+script = ExtResource("camera_path_behavior")
+follow_path = NodePath("../../BridgeCameraPath")
+target = NodePath("../../../../OnTheGround/Player")
 
 [node name="Helper" parent="." unique_id=1098678013 instance=ExtResource("51_c2gs0")]
 position = Vector2(5284, 1056)
@@ -1128,8 +1097,3 @@ script = ExtResource("56_4qmxg")
 
 [node name="Marker" type="Marker2D" parent="Helper" unique_id=1877766615]
 position = Vector2(0, -72)
-
-[connection signal="body_entered" from="CameraStuff/DeadEndArea" to="." method="_on_dead_end_area_body_entered"]
-[connection signal="body_exited" from="CameraStuff/DeadEndArea" to="." method="_on_dead_end_area_body_exited"]
-[connection signal="body_entered" from="CameraStuff/BridgeArea" to="." method="_on_bridge_area_body_entered"]
-[connection signal="body_exited" from="CameraStuff/BridgeArea" to="." method="_on_bridge_area_body_exited"]
