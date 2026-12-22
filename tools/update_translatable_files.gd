@@ -35,6 +35,7 @@ const SOURCES: PackedStringArray = [
 	"res://scenes/menus/debug",
 	"res://scenes/menus/options",
 	"res://scenes/menus/quest_separator",
+	"res://scenes/menus/storybook/components/external_quest_player.gd",
 	"res://scenes/menus/title/components/main_menu.tscn",
 	"res://scenes/menus/title/components/main_menu.gd",
 	"res://scenes/ui_elements/input_hints",

@@ -16,7 +16,31 @@ const SETTINGS_PATH := "user://settings.cfg"
 
 const META_SECTION := "Meta"
 const VERSION_KEY := "Version"
+
+## Version of the settings. Increase it for an incompatible change, like
+## renaming or removing a key, or changing what its values mean. Settings of
+## another version are discarded, both from the settings file and from another
+## game, see [method apply_settings_text].
+## [br][br]
+## Adding a key doesn't need a new version: a game that doesn't know a key
+## ignores it, and a key that is missing keeps its default. This way a
+## StoryQuest created from an older StoryQuest Kit still receives the settings
+## of the main game.
 const VERSION := 1
+
+## Name of the query string parameter that carries the settings in the URL of a
+## web build, as made by [method get_settings_text].
+const URL_PARAMETER := "settings"
+
+## Remove a query parameter from the URL of the page, without reloading it or
+## adding a history entry.
+const REMOVE_URL_PARAMETER_SCRIPT := """
+(function () {
+	const url = new URL(window.location.href);
+	url.searchParams.delete('%s');
+	window.history.replaceState(window.history.state, '', url.href);
+})();
+"""
 
 const VOLUME_SECTION := "Volume"
 
@@ -175,6 +199,7 @@ func _ready() -> void:
 
 	_restore_volumes()
 	_restore_locale()
+	_apply_settings_from_url()
 	_load_project_settings_overrides()
 	_set_minimum_window_size()
 
@@ -191,6 +216,63 @@ func _restore_volumes() -> void:
 		_default_volumes[bus] = max_volume_linear
 		var volume_linear: float = _settings.get_value(VOLUME_SECTION, bus, max_volume_linear)
 		_set_volume(bus_idx, clampf(volume_linear, 0.0, max_volume_linear))
+
+
+## On the web, apply the settings passed in the query string by the game that
+## opened this one, see [ExternalQuest]. Then remove them from the address bar:
+## they are saved, so reloading the page keeps them, and the URL is cleaner to
+## share.
+func _apply_settings_from_url() -> void:
+	if not OS.has_feature("web"):
+		return
+	var query := "new URLSearchParams(window.location.search).get('%s')"
+	var settings_text: Variant = JavaScriptBridge.eval(query % URL_PARAMETER)
+	if settings_text == null:
+		return
+	if settings_text is String and settings_text:
+		apply_settings_text(settings_text)
+	JavaScriptBridge.eval(REMOVE_URL_PARAMETER_SCRIPT % URL_PARAMETER)
+
+
+## Return the settings as the text of a [ConfigFile], for passing them to
+## another game with [method apply_settings_text].
+func get_settings_text() -> String:
+	return _settings.encode_to_text()
+
+
+## Replace the settings with the ones in [param settings_text], made by
+## [method get_settings_text] in this game or another one, and save them.
+## Settings missing from the text are kept. Text of another major
+## [constant VERSION] is ignored.
+func apply_settings_text(settings_text: String) -> Error:
+	var received := ConfigFile.new()
+	var err := received.parse(settings_text)
+	if err != OK:
+		push_warning("Failed to parse the settings text: ", error_string(err))
+		return err
+	var received_version: Variant = received.get_value(META_SECTION, VERSION_KEY, 0)
+	if received_version != VERSION:
+		push_warning(
+			"Ignoring settings text of version %s, expected %s" % [received_version, VERSION]
+		)
+		return ERR_INVALID_DATA
+
+	for section in received.get_sections():
+		if section == META_SECTION:
+			continue
+		for key in received.get_section_keys(section):
+			_settings.set_value(section, key, received.get_value(section, key))
+	_save()
+
+	for bus_idx in AudioServer.bus_count:
+		var bus := AudioServer.get_bus_name(bus_idx)
+		var volume_linear: float = _settings.get_value(VOLUME_SECTION, bus, get_max_volume(bus))
+		_set_volume(bus_idx, clampf(volume_linear, 0.0, get_max_volume(bus)))
+	_restore_locale()
+	keyboard_only_changed.emit()
+	touch_controls_changed.emit()
+	left_handed_changed.emit()
+	return OK
 
 
 func _load_project_settings_overrides() -> void:

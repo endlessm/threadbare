@@ -142,6 +142,10 @@ const engine = new Engine(GODOT_CONFIG);
 	let initializing = true;
 	let statusMode = '';
 
+	// Whether another game plays this one as an external StoryQuest, in an
+	// iframe. See ExternalQuestPlayer.
+	const embedded = window.parent !== window && window.location.hash === '#opening-quest';
+
 	function setStatusMode(mode) {
 		if (statusMode === mode || !initializing) {
 			return;
@@ -212,6 +216,14 @@ const engine = new Engine(GODOT_CONFIG);
 		}
 		setStatusMode('notice');
 		initializing = false;
+		if (embedded) {
+			// The game that embeds this one shows that loading failed, because
+			// this page and its notice are hidden.
+			window.parent.postMessage(JSON.stringify({
+				type: 'threadbare:error',
+				message: statusNotice.innerText,
+			}), '*');
+		}
 	}
 
 	const missing = Engine.getMissingFeatures({
@@ -260,6 +272,15 @@ const engine = new Engine(GODOT_CONFIG);
 					statusProgress.removeAttribute('value');
 					statusProgress.removeAttribute('max');
 				}
+				if (embedded) {
+					// The game that embeds this one shows the progress in its
+					// loading message, because this page is hidden meanwhile.
+					window.parent.postMessage(JSON.stringify({
+						type: 'threadbare:progress',
+						loaded: current,
+						total: total,
+					}), '*');
+				}
 			},
 		});
 		const exe = engine.config.executable;
@@ -269,6 +290,13 @@ const engine = new Engine(GODOT_CONFIG);
 			engine.init(exe),
 			engine.preloadFile(pack, pack),
 		]).then(() => {
+			if (embedded) {
+				// In an iframe, start right away without waiting for a click:
+				// the page that embeds this one already had a click from the
+				// player. It plays this game as an external StoryQuest, see
+				// ExternalQuestPlayer.
+				return null;
+			}
 			return new Promise((resolve) => {
 				setStatusMode('ready');
 				// Wait for a click anywhere on the page, then resolve the

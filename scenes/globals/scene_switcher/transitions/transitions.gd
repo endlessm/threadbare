@@ -123,12 +123,27 @@ func do_transition(
 
 ## Transition out, leaving the screen blanked at the end of the transition.
 ## [br][br]
-## This is only intended to fade out when quitting the game. Unlike [method do_transition], this
-## does not emit [signal started] or [signal finished]; use [code]await[/code] to wait for the
-## fade-out to finish.
-func do_out_transition(out_transition: Transition.Effect = Transition.Effect.FADE) -> void:
+## This is intended to fade out when quitting the game, or to blank the screen before
+## [method do_in_transition]. Unlike [method do_transition], this does not emit [signal started]
+## or [signal finished]; use [code]await[/code] to wait for the fade-out to finish. A
+## [param duration] of 0 blanks the screen right away.
+func do_out_transition(
+	out_transition: Transition.Effect = Transition.Effect.FADE,
+	duration: float = 1.0,
+) -> void:
 	visible = true
-	await _leave_scene(out_transition)
+	await _leave_scene(out_transition, duration)
+
+
+## Transition in, from a screen blanked by [method do_out_transition].
+## [br][br]
+## For example, a StoryQuest played in an iframe fades in from black, see
+## [constant SceneSwitcher.EXTERNAL_QUEST_START]. Like [method do_out_transition], this does not
+## emit [signal started] or [signal finished].
+func do_in_transition(in_transition: Transition.Effect = Transition.Effect.FADE) -> void:
+	visible = true
+	await _introduce_scene(in_transition)
+	visible = false
 
 
 ## Returns true if a transition is currently running. Monitor [signal started]
