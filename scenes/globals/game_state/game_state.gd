@@ -15,6 +15,9 @@ signal cleared
 ## or abandoned.
 signal quest_changed
 
+## Emitted when [member persist_progress] changes.
+signal persist_progress_changed
+
 const SAVE_PATH := "user://saved_game.tres"
 
 ## The player abilities to have from the beginning
@@ -27,7 +30,12 @@ const TRANSIENT_SCENES := ["res://scenes/menus/title/title_screen.tscn"]
 ## The progress is persisted only if the game is run normally from the main scene.
 ## Otherwise, it means we are playing a specific scene: the current scene from the editor or
 ## with a direct URL hash to a scene in the web build. In the latter cases, this variable is false.
-var persist_progress: bool
+var persist_progress: bool:
+	set(new_value):
+		if persist_progress == new_value:
+			return
+		persist_progress = new_value
+		persist_progress_changed.emit()
 
 ## Game-wide state.
 var global: GlobalState:
@@ -84,13 +92,21 @@ func _ready() -> void:
 	)
 	persist_progress = initial_scene_uid == main_scene_uid
 	if not persist_progress:
+		start_debug_mode(current_scene.scene_file_path if current_scene else "")
 		if current_scene:
-			guess_quest(current_scene.scene_file_path)
 			set_scene(current_scene.scene_file_path)
-		# Grant all debug player abilities:
-		for ability: Enums.PlayerAbilities in DEBUG_PLAYER_ABILITIES:
-			player.set_ability(ability, true)
-		return
+
+
+## Start Debug Mode, for testing the scene at [param scene_path]: stop persisting the progress,
+## set the quest that the scene is part of, and grant [constant DEBUG_PLAYER_ABILITIES].
+## [br][br]
+## Everything else in the current state is kept. Call [method clear] before for a blank state.
+func start_debug_mode(scene_path: String) -> void:
+	persist_progress = false
+	if scene_path:
+		guess_quest(scene_path)
+	for ability: Enums.PlayerAbilities in DEBUG_PLAYER_ABILITIES:
+		player.set_ability(ability, true)
 
 
 ## Restores [member quest] and [member scene] from the point where the quest was
@@ -166,6 +182,8 @@ func guess_quest(scene_path_or_uid: String) -> void:
 			return
 
 		dir_path = dir_path.get_base_dir()
+
+	quest = null
 
 
 ## Set the scene path and [member current_spawn_point], and save the game.

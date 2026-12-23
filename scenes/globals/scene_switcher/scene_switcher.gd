@@ -52,19 +52,14 @@ func _restore_from_hash() -> void:
 		if ResourceLoader.exists(path, "PackedScene"):
 			if GameState.scene and GameState.scene.path == path:
 				# The path matches the saved scene. This would happen
-				# if the player reloads the page while playing. Don't clear the state.
+				# if the player reloads the page while playing. Keep persisting progress.
 				pass
 			else:
 				# Otherwise, treat it as the player is debugging a scene from the web.
-				# In that case, do not persist progress and clear the game state.
-				# This is the same behavior as if the scene is ran from the editor
-				# for testing or debugging.
-				GameState.persist_progress = false
-				GameState.clear()
-				GameState.guess_quest(path)
-				for ability: Enums.PlayerAbilities in GameState.DEBUG_PLAYER_ABILITIES:
-					GameState.player.set_ability(ability, true)
-				# TODO: this duplicates code in GameState._ready, find a way to consolidate.
+				# In that case, keep the state loaded from the last save, but do not
+				# persist progress. This is the same behavior as if the scene is ran
+				# from the editor for testing or debugging, see GameState._ready.
+				GameState.start_debug_mode(path)
 
 			# In theory, we might like to avoid switching scene if the specified
 			# scene is the default scene. In practice, that will not happen, and
