@@ -25,15 +25,15 @@ func _on_gamestate_cleared() -> void:
 	_on_helper_state_changed()
 
 
+## Show this if there are threads to collect in the current quest, or if there is a helper
+## threadling, even outside quests.
 func update_visibility() -> void:
-	var in_a_quest_with_threads_to_collect := (
-		GameState.quest and GameState.quest.quest.threads_to_collect > 0
-	)
-	visible = (player or sokoban_ruleset) and in_a_quest_with_threads_to_collect
+	var threads_to_collect := GameState.quest.quest.threads_to_collect if GameState.quest else 0
+	var has_helper := GameState.global.helper != null
+	visible = (player or sokoban_ruleset) and (threads_to_collect > 0 or has_helper)
+	items_container.visible = threads_to_collect > 0
 	if not visible:
 		return
-
-	var threads_to_collect := GameState.quest.quest.threads_to_collect
 
 	# Add one slot for each item in the current quest.
 	for i in items_container.get_children():
@@ -41,6 +41,9 @@ func update_visibility() -> void:
 		i.queue_free()
 	for _i: int in threads_to_collect:
 		items_container.add_child(ITEM_SLOT.instantiate())
+
+	if not threads_to_collect:
+		return
 
 	var items_collected := GameState.quest.inventory.items
 	for i: int in min(items_collected.size(), threads_to_collect):
@@ -72,6 +75,7 @@ func _on_helper_state_changed() -> void:
 		# TODO: store item in game state instead?
 		var item := InventoryItem.with_type(GameState.global.helper.helper_type)
 		helper_color.color = item.color
+	update_visibility()
 
 
 func _on_item_collected(item: TaggedItem) -> void:
