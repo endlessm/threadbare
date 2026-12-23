@@ -92,13 +92,21 @@ func _ready() -> void:
 	)
 	persist_progress = initial_scene_uid == main_scene_uid
 	if not persist_progress:
+		start_debug_mode(current_scene.scene_file_path if current_scene else "")
 		if current_scene:
-			guess_quest(current_scene.scene_file_path)
 			set_scene(current_scene.scene_file_path)
-		# Grant all debug player abilities:
-		for ability: Enums.PlayerAbilities in DEBUG_PLAYER_ABILITIES:
-			player.set_ability(ability, true)
-		return
+
+
+## Start Debug Mode, for testing the scene at [param scene_path]: stop persisting the progress,
+## set the quest that the scene is part of, and grant [constant DEBUG_PLAYER_ABILITIES].
+## [br][br]
+## Everything else in the current state is kept. Call [method clear] before for a blank state.
+func start_debug_mode(scene_path: String) -> void:
+	persist_progress = false
+	if scene_path:
+		guess_quest(scene_path)
+	for ability: Enums.PlayerAbilities in DEBUG_PLAYER_ABILITIES:
+		player.set_ability(ability, true)
 
 
 ## Restores [member quest] and [member scene] from the point where the quest was
