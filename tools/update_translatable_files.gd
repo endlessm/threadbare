@@ -47,6 +47,8 @@ const EXCLUDED: PackedStringArray = [
 	"res://scenes/menus/debug/debug_completed_quest_list.tscn",
 	"res://scenes/menus/debug/debug_helper_threadling_list.tscn",
 	"res://scenes/menus/debug/debug_player_abilities_list.tscn",
+	# The responses in this dialogue are only the animation names, resolved at runtime:
+	"res://scenes/dev/basics/sprites_museum/components/animation_chooser_sign.dialogue",
 	# Strings in the input HUD are the tab names, but the tabs are hidden. Alternatively we
 	# could set these TabContainers to have auto_translate_mode disabled, but then each child node
 	# would need to be changed from auto_translate_mode inherit to enabled:
