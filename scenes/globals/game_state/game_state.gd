@@ -175,6 +175,8 @@ func guess_quest(scene_path_or_uid: String) -> void:
 
 		dir_path = dir_path.get_base_dir()
 
+	quest = null
+
 
 ## Set the scene path and [member current_spawn_point], and save the game.
 func set_scene(scene_path: String, spawn_point: NodePath = ^"") -> void:
