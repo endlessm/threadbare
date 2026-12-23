@@ -27,12 +27,9 @@ func _on_gamestate_cleared() -> void:
 
 func update_visibility() -> void:
 	var in_a_quest_with_threads_to_collect := (
-		GameState.quest and GameState.quest.quest.threads_to_collect
+		GameState.quest and GameState.quest.quest.threads_to_collect > 0
 	)
-	visible = (
-		(player or sokoban_ruleset)
-		and (in_a_quest_with_threads_to_collect or GameState.is_item_offering_possible())
-	)
+	visible = (player or sokoban_ruleset) and in_a_quest_with_threads_to_collect
 	if not visible:
 		return
 
