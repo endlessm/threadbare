@@ -16,6 +16,7 @@ var home_scene: String
 @onready var abandon_quest_button: Button = %AbandonQuestButton
 @onready var skip_tutorial_button: Button = %SkipTutorialButton
 @onready var hints_container: Control = %HintsContainer
+@onready var debug_mode_label: Label = %DebugModeLabel
 
 
 func _ready() -> void:
@@ -24,6 +25,13 @@ func _ready() -> void:
 
 	Settings.touch_controls_changed.connect(_update_hints)
 	_update_hints()
+
+	GameState.persist_progress_changed.connect(_update_debug_mode_label)
+	_update_debug_mode_label()
+
+
+func _update_debug_mode_label() -> void:
+	debug_mode_label.visible = not GameState.persist_progress
 
 
 ## In touch mode, the tabs can be tapped instead, and there is a touch button to

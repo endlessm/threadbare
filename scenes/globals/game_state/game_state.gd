@@ -15,6 +15,9 @@ signal cleared
 ## or abandoned.
 signal quest_changed
 
+## Emitted when [member persist_progress] changes.
+signal persist_progress_changed
+
 const SAVE_PATH := "user://saved_game.tres"
 
 ## The player abilities to have from the beginning
@@ -27,7 +30,12 @@ const TRANSIENT_SCENES := ["res://scenes/menus/title/title_screen.tscn"]
 ## The progress is persisted only if the game is run normally from the main scene.
 ## Otherwise, it means we are playing a specific scene: the current scene from the editor or
 ## with a direct URL hash to a scene in the web build. In the latter cases, this variable is false.
-var persist_progress: bool
+var persist_progress: bool:
+	set(new_value):
+		if persist_progress == new_value:
+			return
+		persist_progress = new_value
+		persist_progress_changed.emit()
 
 ## Game-wide state.
 var global: GlobalState:
