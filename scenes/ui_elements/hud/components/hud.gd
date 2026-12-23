@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: MPL-2.0
 extends CanvasLayer
 
-@onready var story_quest_progress: StoryQuestProgress = %StoryQuestProgress
+@onready var quest_progress: QuestProgress = %QuestProgress
 @onready var zone_name_display: PanelContainer = %ZoneNameDisplay
 @onready var zone_unlocked_display: CanvasLayer = %ZoneUnlockedDisplay
 @onready var input_hud: InputHud = %InputHud
@@ -37,9 +37,9 @@ func _on_scene_changed() -> void:
 	input_hud.player = player
 	input_hud.sokoban_ruleset = sokoban_ruleset
 	input_hud.update_visibility()
-	story_quest_progress.player = player
-	story_quest_progress.sokoban_ruleset = sokoban_ruleset
-	story_quest_progress.update_visibility()
+	quest_progress.player = player
+	quest_progress.sokoban_ruleset = sokoban_ruleset
+	quest_progress.update_visibility()
 	touch_controls.player = player
 	touch_controls.sokoban_ruleset = sokoban_ruleset
 	touch_controls.update_visibility()
@@ -59,9 +59,9 @@ func _on_dialogue_ended(_resource: DialogueResource) -> void:
 	touch_controls.update_visibility()
 
 
-## Force a refresh of the StoryQuest progress.
-func refresh_story_quest_progress() -> void:
-	story_quest_progress.update_visibility()
+## Force a refresh of the quest progress.
+func refresh_quest_progress() -> void:
+	quest_progress.update_visibility()
 
 
 ## Force a refresh of input hints.

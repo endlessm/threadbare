@@ -45,6 +45,7 @@ const SOURCES: PackedStringArray = [
 const EXCLUDED: PackedStringArray = [
 	# Strings in these lists are placeholders that are replaced at runtime:
 	"res://scenes/menus/debug/debug_completed_quest_list.tscn",
+	"res://scenes/menus/debug/debug_helper_threadling_list.tscn",
 	"res://scenes/menus/debug/debug_player_abilities_list.tscn",
 	# Strings in the input HUD are the tab names, but the tabs are hidden. Alternatively we
 	# could set these TabContainers to have auto_translate_mode disabled, but then each child node

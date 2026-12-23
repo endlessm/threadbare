@@ -40,7 +40,7 @@ func _ready() -> void:
 
 
 func _process(delta: float) -> void:
-	var casillas: StoryQuestProgress = HUD.story_quest_progress
+	var casillas: QuestProgress = HUD.quest_progress
 	if not casillas or not GameState.quest:
 		return
 
@@ -58,7 +58,7 @@ func _process(delta: float) -> void:
 func _exit_tree() -> void:
 	_oculto_por_animacion = false
 	# El HUD global es de todos los quests: se devuelve como estaba al salir de este nivel.
-	var casillas: StoryQuestProgress = HUD.story_quest_progress
+	var casillas: QuestProgress = HUD.quest_progress
 	if not casillas:
 		return
 	casillas.modulate.a = 1.0
@@ -67,13 +67,13 @@ func _exit_tree() -> void:
 
 # La clase base conecta aquí su llenado "una casilla por objeto"; se desconecta para que no
 # compita con la regla de este quest.
-func _dejar_de_llenar_por_objeto(casillas: StoryQuestProgress) -> void:
+func _dejar_de_llenar_por_objeto(casillas: QuestProgress) -> void:
 	var recogidos := GameState.quest.inventory.item_collected
 	if recogidos.is_connected(casillas._on_item_collected):
 		recogidos.disconnect(casillas._on_item_collected)
 
 
-func _corregir_casillas(casillas: StoryQuestProgress) -> void:
+func _corregir_casillas(casillas: QuestProgress) -> void:
 	var casillas_hijas := casillas.items_container.get_children()
 	if casillas_hijas.is_empty():
 		return
@@ -109,19 +109,19 @@ func _corregir_casillas(casillas: StoryQuestProgress) -> void:
 	_sincronizado = true
 
 
-func _rehacer_casillas(casillas: StoryQuestProgress, hilos_completos: int) -> void:
+func _rehacer_casillas(casillas: QuestProgress, hilos_completos: int) -> void:
 	for casilla in casillas.items_container.get_children():
 		casillas.items_container.remove_child(casilla)
 		casilla.queue_free()
 	for indice in TIPO_POR_HILO.size():
-		var casilla := StoryQuestProgress.ITEM_SLOT.instantiate() as ItemSlot
+		var casilla := QuestProgress.ITEM_SLOT.instantiate() as ItemSlot
 		casillas.items_container.add_child(casilla)
 		if indice < hilos_completos:
 			casilla.start_as_filled(InventoryItem.with_type(TIPO_POR_HILO[indice]))
 
 
 # El HUD solo se apaga mientras una animación lo pide; fuera de eso siempre se ve.
-func _desvanecer_en_animaciones(casillas: StoryQuestProgress, delta: float) -> void:
+func _desvanecer_en_animaciones(casillas: QuestProgress, delta: float) -> void:
 	var objetivo := 0.0 if _oculto_por_animacion else 1.0
 	var velocidad := VELOCIDAD_AL_ESCONDERSE if _oculto_por_animacion else VELOCIDAD_AL_REAPARECER
 	casillas.modulate.a = move_toward(casillas.modulate.a, objetivo, velocidad * delta)
