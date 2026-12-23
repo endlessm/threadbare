@@ -9,6 +9,9 @@ const THREADLING = preload("uid://dgrrudegturnw")
 @export var player: CharacterBody2D
 @export var sokoban_ruleset: RuleEngine
 
+## The head of the current helper threadling, or null if there is no helper.
+var _helper_head: AnimatedSprite2D
+
 @onready var items_container: HBoxContainer = %ItemsContainer
 @onready var helper_container: CenterContainer = %HelperContainer
 @onready var helper_marker: Marker2D = %HelperMarker
@@ -62,15 +65,19 @@ func update_visibility() -> void:
 func _on_helper_state_changed() -> void:
 	var has_helper := GameState.global.helper != null
 	helper_container.visible = has_helper
+	if _helper_head:
+		_helper_head.queue_free()
+		_helper_head = null
 	if has_helper:
 		var helper_character: CharacterRandomizer = THREADLING.instantiate()
 		add_child(helper_character)
 		helper_character.character_seed = GameState.global.helper.character_seed
 		helper_character.apply_character_randomizations()
-		var head := helper_character.head
-		head.global_position = helper_marker.global_position
-		head.reparent(helper_container)
-		head.process_mode = Node.PROCESS_MODE_DISABLED
+		_helper_head = helper_character.head
+		_helper_head.global_position = helper_marker.global_position
+		_helper_head.reparent(helper_container)
+		_helper_head.process_mode = Node.PROCESS_MODE_DISABLED
+		helper_character.queue_free()
 		remove_child(helper_character)
 		# TODO: store item in game state instead?
 		var item := InventoryItem.with_type(GameState.global.helper.helper_type)
