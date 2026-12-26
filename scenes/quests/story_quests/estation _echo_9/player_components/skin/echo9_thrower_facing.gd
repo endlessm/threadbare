@@ -24,7 +24,7 @@ extends Node
 ## Solo se pone de frente cuando dispara casi recto hacia arriba o abajo: el jugador debe estar así de veces más
 ## lejos en vertical que en horizontal (3 = unos 18 grados). Menor número = de frente más seguido.
 @export var vertical_bias: float = 3.0
-## Voltear al monstruo entero hacia el jugador.
+## Voltear toda la imagen del monstruo hacia donde va a disparar.
 @export var flip_to_player: bool = true
 ## Giro rápido al cambiar de vista (segundos en total).
 @export var turn_animation_enabled: bool = true
@@ -42,6 +42,7 @@ var _last_base: SpriteFrames
 var _blinking: bool = false
 var _blink_time: float = 0.0
 var _turn_tween: Tween
+var _aim_right: bool = false
 
 
 func _ready() -> void:
@@ -92,10 +93,15 @@ func _physics_process(delta: float) -> void:
 			else:
 				_base = front_frames
 				marker = front_marker
-		_enemy.projectile_marker.position = marker
-		# El arte mira a la izquierda: si va a disparar hacia la derecha se voltea el monstruo entero.
-		if flip_to_player and absf(aim.x) > 8.0:
-			_enemy.scale.x = 1.0 if aim.x < 0.0 else -1.0
+		if absf(aim.x) > 8.0:
+			_aim_right = aim.x > 0.0
+		if _base == side_frames:
+			marker = Vector2(absf(side_marker.x) * (1.0 if _aim_right else -1.0), side_marker.y)
+		# El punto de salida se coloca en el mundo, del lado al que dispara, sin importar cómo esté volteado el cuerpo.
+		# (Se hace aquí y no en _ready porque entonces el enemigo todavía no está listo.)
+		_enemy.projectile_marker.top_level = true
+		_enemy.projectile_marker.global_position = _enemy.global_position + marker
+		_update_flip()
 	if blink_enabled:
 		_blink_time -= delta
 		if _blink_time <= 0.0:
@@ -112,6 +118,20 @@ func _physics_process(delta: float) -> void:
 	else:
 		_last_base = _base
 		_apply(wanted)
+
+
+func _process(_delta: float) -> void:
+	_update_flip()
+
+
+## Voltea TODA la imagen del monstruo hacia donde va a disparar (el arte mira a la izquierda).
+## Se tiene en cuenta si el juego ya volteó el cuerpo, para que nunca quede mirando al revés.
+func _update_flip() -> void:
+	if not flip_to_player or _enemy == null:
+		return
+	var sprite: AnimatedSprite2D = _enemy.animated_sprite_2d
+	var body_mirrored: bool = sprite.global_transform.x.x < 0.0
+	sprite.flip_h = _aim_right != body_mirrored
 
 
 func _turn_to(frames: SpriteFrames) -> void:
