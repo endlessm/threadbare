@@ -42,6 +42,7 @@ var _last_base: SpriteFrames
 var _blinking: bool = false
 var _blink_time: float = 0.0
 var _turn_tween: Tween
+var _full_scale: float = 0.0
 var _aim_right: bool = false
 
 
@@ -138,8 +139,11 @@ func _turn_to(frames: SpriteFrames) -> void:
 	var sprite: AnimatedSprite2D = _enemy.animated_sprite_2d
 	if _turn_tween != null and _turn_tween.is_valid():
 		_turn_tween.kill()
-		sprite.scale.x = absf(sprite.scale.x)
-	var full: float = absf(sprite.scale.x)
+	# El ancho normal se guarda una sola vez: si se corta un giro a la mitad, no se toma el ancho angostado.
+	if _full_scale <= 0.0:
+		_full_scale = absf(sprite.scale.x)
+	sprite.scale.x = _full_scale
+	var full: float = _full_scale
 	_turn_tween = create_tween()
 	_turn_tween.tween_property(sprite, "scale:x", full * 0.12, turn_duration * 0.5)
 	_turn_tween.tween_callback(_apply.bind(frames))
