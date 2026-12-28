@@ -18,13 +18,18 @@ func _ready() -> void:
 	crack_overlay_node.visible = false
 
 
-# Logic called by Projectile when it hits this object
-func hit_by_droplet(droplet_label: String) -> void:
+## Fill the barrel if [param projectile] hits the [member hit_box] with the [member label] of
+## the barrel, or damage it if not. The projectile is removed either way. Projectiles that hit
+## the body of the barrel, outside of the hit box, bounce.
+func got_hit_by_projectile(projectile: Projectile, body: Node2D) -> void:
+	if body != hit_box:
+		return
+	projectile.queue_free()
 	# Ignore if already full or destroyed
 	if _amount >= needed_amount or health_component.has_depleted_health:
 		return
 
-	if droplet_label == self.label:
+	if projectile.label == self.label:
 		increment()
 	else:
 		health_component.damage(1)

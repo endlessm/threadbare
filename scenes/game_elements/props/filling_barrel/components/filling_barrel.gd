@@ -115,6 +115,16 @@ func _update_glow() -> void:
 
 ## Increment the amount and play an animation. If completed, also play the completed
 ## animation and remove this barrel from the current scene.
+## Fill the barrel if [param projectile] hits the [member hit_box] with the [member label] of
+## the barrel, and remove the projectile. Projectiles with other labels bounce, and so do the
+## ones that hit the body of the barrel, outside of the hit box.
+func got_hit_by_projectile(projectile: Projectile, body: Node2D) -> void:
+	if body != hit_box or projectile.label != label:
+		return
+	increment()
+	projectile.queue_free()
+
+
 func increment(by: int = 1) -> void:
 	if is_locked:
 		return

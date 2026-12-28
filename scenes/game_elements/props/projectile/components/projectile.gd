@@ -2,25 +2,38 @@
 # SPDX-License-Identifier: MPL-2.0
 class_name Projectile
 extends RigidBody2D
-## A projectile that can fill matching [FillingBarrel]s.
+## A projectile that moves, bounces, can be repelled, and hits things.
 ##
 ## @tutorial: https://github.com/endlessm/threadbare/discussions/1323
 ##
-## This is a piece of the fill-matching mechanic.
+## When the projectile collides with a body, it calls
+## [code]got_hit_by_projectile(projectile, body)[/code] on the body, or on its owner, if they
+## have that method. The body decides what happens: for example, it can count the hit, remove
+## the projectile, or let it bounce. A wall could break after 3 hits. A scene with several
+## bodies can tell which one was hit from [code]body[/code], like a [FillingBarrel], which only
+## counts hits on its hit box.
 ## [br][br]
-## The projectile has a [member label] and optionally a [member color]
-## to tint it. These are assigned by the [ThrowingEnemy] when it fires a projectile.
-## When the projectile collides with a [FillingBarrel] and both labels match,
-## it calls [member FillingBarrel.increment()] and is removed.
+## The projectile has a [member label], the kind of projectile, which the bodies it hits may
+## match or ignore, and an optional [member color] to tint it.
+## [br][br]
+## Projectiles started as a piece of the fill-matching mechanic, which is still their main use:
+## a [ThrowingEnemy] or a [ThrowProjectileBehavior] throws them, [FillGameLogic] gives them the
+## label and color of a [FillingBarrel] that is not filled yet, and the barrel fills up when a
+## projectile with its label hits it.
 ## [br][br]
 ## The projectile will live in the scene until [member duration_timer] times up.
 ## When the projectile collides with anything, this timer is resetted, so the
 ## projectile life is expanded.
 
-## The projectile can fill barrels with the matching label.
+## The name of the method that the projectile calls on the bodies it hits.
+const HIT_METHOD := &"got_hit_by_projectile"
+
+## The kind of projectile. The bodies it hits may match it, like a [FillingBarrel] does with
+## its own label, or ignore it.
 @export var label: String = "???"
 
-## Optional color. Use it together with the label to make a color-matching game.
+## Optional color to tint the projectile. Use it together with the label to make a
+## color-matching game.
 @export var color: Color:
 	set = _set_color
 
@@ -218,21 +231,15 @@ func add_small_fx() -> void:
 
 
 func _on_body_entered(body: Node2D) -> void:
-	_on_projectile_hit()
-
-	# Logic for Fragile Barrel
-	# We must check for the specific subclass first because it inherits from FillingBarrel
-	if body.owner is FragileBarrel:
-		body.owner.hit_by_droplet(label)
-		queue_free()
+	# A body that removed the projectile already handled it, maybe together with another body
+	# of the same scene in this physics step.
+	if is_queued_for_deletion():
 		return
-
-	# Standard Logic for FillingBarrel
-	if body.owner is FillingBarrel:
-		var filling_barrel: FillingBarrel = body.owner as FillingBarrel
-		if filling_barrel.label == label:
-			filling_barrel.increment()
-			queue_free()
+	_on_projectile_hit()
+	# Bodies like the hit box of a FillingBarrel are part of a scene that handles the hit.
+	var target: Node = body if body.has_method(HIT_METHOD) else body.owner
+	if target and target.has_method(HIT_METHOD):
+		target.call(HIT_METHOD, self, body)
 
 
 ## Called from the Repel component when this body
