@@ -215,9 +215,12 @@ func _aim_with_swipe(swipe_end: Vector2) -> bool:
 
 ## True if the aim actions should aim: when playing with a joypad, or with the
 ## keyboard only. With keyboard + mouse the mouse aims, and the aim keys, which
-## are also the movement keys, must not.
+## are also the movement keys, must not. With touch, swiping aims.
 func _aims_with_actions() -> bool:
-	return Settings.keyboard_only or InputHelper.device != InputHelper.DEVICE_KEYBOARD
+	return (
+		Settings.keyboard_only
+		or InputHelper.device not in [InputHelper.DEVICE_KEYBOARD, InputHelper.DEVICE_TOUCH]
+	)
 
 
 ## Aim towards [param target], in global coordinates.

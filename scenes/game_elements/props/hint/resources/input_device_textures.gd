@@ -8,3 +8,6 @@ extends Resource
 @export var joypads: Dictionary[String, JoypadTextures]
 
 @export var keyboard: KeyboardMouseTextures
+
+## Tapping the screen, for [const InputHelper.DEVICE_TOUCH].
+@export var touch_tap: Texture2D

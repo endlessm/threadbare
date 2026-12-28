@@ -102,9 +102,11 @@ func _update_player_state() -> void:
 	throw_input_hint.visible = has_hook
 
 	# With the keyboard only, the same keys move and aim, so a single hint
-	# labeled "Move / Aim" replaces the two identical ones.
+	# labeled "Move / Aim" replaces the two identical ones. After a touch, the
+	# hints still show the keyboard.
 	var aims_with_move_keys := (
-		has_hook and Settings.keyboard_only and InputHelper.device == InputHelper.DEVICE_KEYBOARD
+		has_hook and Settings.keyboard_only
+		and InputHelper.device in [InputHelper.DEVICE_KEYBOARD, InputHelper.DEVICE_TOUCH]
 	)
 	aim_input_hint.visible = has_hook and not aims_with_move_keys
 	move_label.visible = not aims_with_move_keys

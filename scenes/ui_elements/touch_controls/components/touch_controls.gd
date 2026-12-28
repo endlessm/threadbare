@@ -38,7 +38,8 @@ var _tap_start_positions: Dictionary[int, Vector2]
 @onready var pause_button: TouchScreenButton = %PauseButton
 @onready var virtual_joystick: VirtualJoystick = %VirtualJoystick
 @onready var swipe_input_hint: Control = %SwipeInputHint
-@onready var tap_input_hint: LabeledInputHint = %TapInputHint
+@onready var interact_input_hint: LabeledInputHint = %InteractInputHint
+@onready var repel_input_hint: Control = %RepelInputHint
 @onready var virtual_joystick_container: Control = %VirtualJoystickContainer
 @onready var touch_input_hints: MarginContainer = %TouchInputHints
 @onready var input_hints_box: BoxContainer = %InputHintsBox
@@ -103,7 +104,7 @@ func set_left_handed_layout(left_handed: bool) -> void:
 		BoxContainer.ALIGNMENT_BEGIN if left_handed else BoxContainer.ALIGNMENT_END
 	)
 	# Keep the swipe hint next to the edge of the screen, so it doesn't move
-	# when the text of the tap hint changes, for example from repel to interact.
+	# when the hint for tapping changes, for example from repel to interact.
 	input_hints_box.move_child(swipe_input_hint, 0 if left_handed else -1)
 
 	# Keep the margin on the side of the edge of the screen.
@@ -213,7 +214,8 @@ func update_visibility() -> void:
 
 	if not player:
 		swipe_input_hint.visible = false
-		tap_input_hint.visible = false
+		interact_input_hint.visible = false
+		repel_input_hint.visible = false
 	else:
 		player_interaction = player.get("player_interaction") as PlayerInteraction
 		if (
@@ -240,7 +242,7 @@ func _update_hint_labels_font() -> void:
 	var type_variation := (
 		LARGE_HINT_LABEL_TYPE_VARIATION if Settings.large_text else HINT_LABEL_TYPE_VARIATION
 	)
-	for hint: Control in [swipe_input_hint, tap_input_hint]:
+	for hint: Control in [swipe_input_hint, interact_input_hint, repel_input_hint]:
 		for label: Label in hint.find_children("*", "Label", true, false):
 			label.theme_type_variation = type_variation
 
@@ -249,10 +251,7 @@ func _update_player_state() -> void:
 	swipe_input_hint.visible = player_hook and player_hook.visible
 
 	var tap_action := _get_tap_action()
-	tap_input_hint.visible = not tap_action.is_empty()
-	match tap_action:
-		&"interact":
-			tap_input_hint.text = player_interaction.get_interact_action()
-		&"repel":
-			# The label translates it.
-			tap_input_hint.text = "Repel"
+	interact_input_hint.visible = tap_action == &"interact"
+	if interact_input_hint.visible:
+		interact_input_hint.text = player_interaction.get_interact_action()
+	repel_input_hint.visible = tap_action == &"repel"
