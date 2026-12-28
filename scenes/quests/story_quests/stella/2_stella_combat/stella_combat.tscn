@@ -8,7 +8,6 @@
 [ext_resource type="TileSet" uid="uid://oynx002hv8tl" path="res://tiles/water.tres" id="4_a535v"]
 [ext_resource type="PackedScene" uid="uid://iu2q66clupc6" path="res://scenes/game_elements/characters/player/player.tscn" id="4_kirjo"]
 [ext_resource type="TileSet" uid="uid://d4j34duoykgu1" path="res://scenes/quests/story_quests/stella/2_stella_combat/stella_combat_components/stone_stair_tiles.tres" id="4_ndyje"]
-[ext_resource type="PackedScene" uid="uid://b3s10h8ewmnm8" path="res://scenes/quests/story_quests/stella/2_stella_combat/stella_combat_components/stella_throwing_enemy.tscn" id="5_1o8f3"]
 [ext_resource type="SpriteFrames" uid="uid://dn0ivusgamrg3" path="res://scenes/quests/story_quests/stella/stella_player_components/stella_player.tres" id="5_e46so"]
 [ext_resource type="TileSet" uid="uid://bjx3gvah0ycl1" path="res://tiles/foam_2.tres" id="6_a535v"]
 [ext_resource type="PackedScene" uid="uid://y8ha8abfyap2" path="res://scenes/game_elements/props/filling_barrel/filling_barrel.tscn" id="6_vbrx3"]
@@ -20,6 +19,24 @@
 [ext_resource type="PackedScene" uid="uid://ipvcfv2g0oi1" path="res://scenes/game_elements/characters/npcs/talker/talker.tscn" id="14_asncp"]
 [ext_resource type="SpriteFrames" uid="uid://b8ib21ye5xvwb" path="res://scenes/quests/story_quests/stella/2_stella_combat/stella_combat_components/stella_fisherman.tres" id="14_e46so"]
 [ext_resource type="Resource" uid="uid://cchnv5pn6fa8e" path="res://scenes/globals/game_state/inventory/imagination.tres" id="20_17ppw"]
+[ext_resource type="Script" uid="uid://cx0sk4uhvnii0" path="res://scenes/game_logic/walk_behaviors/erratic_walk_behavior.gd" id="21_erratic"]
+[ext_resource type="Script" uid="uid://csev4hv57utxv" path="res://scenes/game_logic/walk_behaviors/character_speeds.gd" id="22_speeds"]
+[ext_resource type="Script" uid="uid://bvf2s4qrvcdo0" path="res://scenes/game_logic/throw_projectile_behavior.gd" id="23_throw"]
+[ext_resource type="PackedScene" uid="uid://bp0fl40jqivo0" path="res://scenes/quests/story_quests/stella/2_stella_combat/stella_combat_components/stella_projectile_starfish.tscn" id="24_starfish"]
+[ext_resource type="PackedScene" uid="uid://bvk7ngwab4lgc" path="res://scenes/quests/story_quests/stella/2_stella_combat/stella_combat_components/stella_projectile2.tscn" id="25_fish2"]
+[ext_resource type="PackedScene" uid="uid://dneevley8wsca" path="res://scenes/quests/story_quests/stella/2_stella_combat/stella_combat_components/stella_projectile3.tscn" id="26_fish3"]
+[ext_resource type="PackedScene" uid="uid://de2ap4t0tn00l" path="res://scenes/quests/story_quests/stella/2_stella_combat/stella_combat_components/stella_projectile4.tscn" id="27_fish4"]
+[ext_resource type="Script" uid="uid://lvyxsu2va53a" path="res://scenes/game_elements/props/projectile/components/projectile_properties.gd" id="projectile_properties_c1e7b"]
+
+[sub_resource type="Resource" id="ProjectileProperties_cy1v4"]
+script = ExtResource("projectile_properties_c1e7b")
+duration = 6.0
+
+[sub_resource type="CircleShape2D" id="CircleShape2D_fish_thrower"]
+
+[sub_resource type="Resource" id="CharacterSpeeds_fish_thrower"]
+script = ExtResource("22_speeds")
+walk_speed = 50.0
 
 [sub_resource type="AtlasTexture" id="AtlasTexture_btmjw"]
 atlas = ExtResource("13_ndyje")
@@ -133,27 +150,112 @@ dialogue = ExtResource("2_awu4o")
 npc_name = "Fisherman"
 sprite_frames = ExtResource("14_e46so")
 
-[node name="ThrowingNPC" parent="OnTheGround" unique_id=1111990181 instance=ExtResource("5_1o8f3")]
+[node name="FishThrowersLimit" type="StaticBody2D" parent="OnTheGround" unique_id=1466885907]
+collision_layer = 1024
+collision_mask = 0
+
+[node name="CollisionPolygon2D" type="CollisionPolygon2D" parent="OnTheGround/FishThrowersLimit" unique_id=113551087]
+build_mode = 1
+polygon = PackedVector2Array(695, 362, 698, 462, 816, 464, 825, 521, 900, 525, 907, 397, 966, 388, 971, 273, 1083, 262, 1084, 693, 1161, 692, 1158, 356, 1199, 359, 1211, 396, 1351, 397, 1362, 347, 1430, 327, 1432, 788, 307, 793, 504, 570, 584, 565, 582, 275, 624, 272, 632, 331)
+
+[node name="FishThrower" type="CharacterBody2D" parent="OnTheGround" unique_id=2109971530]
 position = Vector2(1286, 652)
-throwing_period = 5.0
+collision_layer = 0
+collision_mask = 1040
+motion_mode = 1
 
-[node name="ThrowingNPC2" parent="OnTheGround" unique_id=1979551085 instance=ExtResource("5_1o8f3")]
+[node name="CollisionShape2D" type="CollisionShape2D" parent="OnTheGround/FishThrower" unique_id=1676988620]
+shape = SubResource("CircleShape2D_fish_thrower")
+
+[node name="ErraticWalkBehavior" type="Node2D" parent="OnTheGround/FishThrower" unique_id=411351424 node_paths=PackedStringArray("character")]
+script = ExtResource("21_erratic")
+speeds = SubResource("CharacterSpeeds_fish_thrower")
+character = NodePath("..")
+
+[node name="ThrowProjectileBehavior" type="Node2D" parent="OnTheGround/FishThrower" unique_id=1499920408 node_paths=PackedStringArray("target", "reference")]
+script = ExtResource("23_throw")
+projectile_scene = ExtResource("24_starfish")
+target = NodePath("../../Player")
+distance = 0.0
+add_mode = 1
+reference = NodePath("../..")
+projectile_properties = SubResource("ProjectileProperties_cy1v4")
+
+[node name="FishThrower2" type="CharacterBody2D" parent="OnTheGround" unique_id=1636137151]
 position = Vector2(1010, 523)
-odd_shoot = true
+collision_layer = 0
+collision_mask = 1040
+motion_mode = 1
 
-[node name="ThrowingNPC3" parent="OnTheGround" unique_id=1435167396 instance=ExtResource("5_1o8f3")]
+[node name="CollisionShape2D" type="CollisionShape2D" parent="OnTheGround/FishThrower2" unique_id=1227186128]
+shape = SubResource("CircleShape2D_fish_thrower")
+
+[node name="ErraticWalkBehavior" type="Node2D" parent="OnTheGround/FishThrower2" unique_id=641716709 node_paths=PackedStringArray("character")]
+script = ExtResource("21_erratic")
+speeds = SubResource("CharacterSpeeds_fish_thrower")
+character = NodePath("..")
+
+[node name="ThrowProjectileBehavior" type="Node2D" parent="OnTheGround/FishThrower2" unique_id=1681984543 node_paths=PackedStringArray("target", "reference")]
+script = ExtResource("23_throw")
+projectile_scene = ExtResource("24_starfish")
+target = NodePath("../../Player")
+distance = 0.0
+add_mode = 1
+reference = NodePath("../..")
+projectile_properties = SubResource("ProjectileProperties_cy1v4")
+
+[node name="FishThrower3" type="CharacterBody2D" parent="OnTheGround" unique_id=2101960136]
 position = Vector2(1230, 498)
-odd_shoot = true
+collision_layer = 0
+collision_mask = 1040
+motion_mode = 1
 
-[node name="ThrowingNPC4" parent="OnTheGround" unique_id=2004289225 instance=ExtResource("5_1o8f3")]
+[node name="CollisionShape2D" type="CollisionShape2D" parent="OnTheGround/FishThrower3" unique_id=500021780]
+shape = SubResource("CircleShape2D_fish_thrower")
+
+[node name="ErraticWalkBehavior" type="Node2D" parent="OnTheGround/FishThrower3" unique_id=1763669954 node_paths=PackedStringArray("character")]
+script = ExtResource("21_erratic")
+speeds = SubResource("CharacterSpeeds_fish_thrower")
+character = NodePath("..")
+
+[node name="ThrowProjectileBehavior" type="Node2D" parent="OnTheGround/FishThrower3" unique_id=2023426133 node_paths=PackedStringArray("target", "reference")]
+script = ExtResource("23_throw")
+projectile_scene = ExtResource("24_starfish")
+target = NodePath("../../Player")
+distance = 0.0
+add_mode = 1
+reference = NodePath("../..")
+projectile_properties = SubResource("ProjectileProperties_cy1v4")
+
+[node name="FishThrower4" type="CharacterBody2D" parent="OnTheGround" unique_id=916009855]
 position = Vector2(838, 724)
-odd_shoot = true
+collision_layer = 0
+collision_mask = 1040
+motion_mode = 1
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="OnTheGround/FishThrower4" unique_id=1362972277]
+shape = SubResource("CircleShape2D_fish_thrower")
+
+[node name="ErraticWalkBehavior" type="Node2D" parent="OnTheGround/FishThrower4" unique_id=1184888161 node_paths=PackedStringArray("character")]
+script = ExtResource("21_erratic")
+speeds = SubResource("CharacterSpeeds_fish_thrower")
+character = NodePath("..")
+
+[node name="ThrowProjectileBehavior" type="Node2D" parent="OnTheGround/FishThrower4" unique_id=1718417996 node_paths=PackedStringArray("target", "reference")]
+script = ExtResource("23_throw")
+projectile_scene = ExtResource("24_starfish")
+target = NodePath("../../Player")
+distance = 0.0
+add_mode = 1
+reference = NodePath("../..")
+projectile_properties = SubResource("ProjectileProperties_cy1v4")
 
 [node name="Target" parent="OnTheGround" unique_id=1531485674 instance=ExtResource("6_vbrx3")]
 position = Vector2(241, 370)
 scale = Vector2(1.5, 1.5)
 sprite_frames = SubResource("SpriteFrames_qmfr1")
 label = "starfish"
+projectile_scene = ExtResource("24_starfish")
 
 [node name="AnimatedSprite2D" parent="OnTheGround/Target" index="0" unique_id=1489807708]
 sprite_frames = SubResource("SpriteFrames_qmfr1")
@@ -178,12 +280,15 @@ position = Vector2(776, -374)
 
 [node name="FillingBarrel2" parent="OnTheGround/DummyTargets" unique_id=1861594411 instance=ExtResource("6_vbrx3")]
 label = "fish2"
+projectile_scene = ExtResource("25_fish2")
 
 [node name="FillingBarrel3" parent="OnTheGround/DummyTargets" unique_id=1619120150 instance=ExtResource("6_vbrx3")]
 label = "fish3"
+projectile_scene = ExtResource("26_fish3")
 
 [node name="FillingBarrel4" parent="OnTheGround/DummyTargets" unique_id=528753013 instance=ExtResource("6_vbrx3")]
 label = "fish4"
+projectile_scene = ExtResource("27_fish4")
 
 [node name="ScreenOverlay" type="CanvasLayer" parent="." unique_id=634364509]
 
@@ -196,6 +301,30 @@ limit_bottom = 2048
 position_smoothing_enabled = true
 editor_draw_limits = true
 
+[node name="FishThrowerTimer" type="Timer" parent="." unique_id=515423027]
+wait_time = 5.0
+
+[node name="OddFishThrowersDelay" type="Timer" parent="." unique_id=1212239614]
+wait_time = 3.75
+one_shot = true
+
+[node name="OddFishThrowersTimer" type="Timer" parent="." unique_id=1246350227]
+wait_time = 7.5
+
 [connection signal="goal_reached" from="FillGameLogic" to="OnTheGround/CollectibleItem" method="reveal"]
+[connection signal="goal_reached" from="FillGameLogic" to="FishThrowerTimer" method="stop"]
+[connection signal="goal_reached" from="FillGameLogic" to="OddFishThrowersDelay" method="stop"]
+[connection signal="goal_reached" from="FillGameLogic" to="OddFishThrowersTimer" method="stop"]
+[connection signal="started" from="FillGameLogic" to="OnTheGround/FishThrower/ThrowProjectileBehavior" method="throw"]
+[connection signal="started" from="FillGameLogic" to="FishThrowerTimer" method="start" binds= [-1.0]]
+[connection signal="started" from="FillGameLogic" to="OddFishThrowersDelay" method="start" binds= [-1.0]]
+[connection signal="timeout" from="FishThrowerTimer" to="OnTheGround/FishThrower/ThrowProjectileBehavior" method="throw"]
+[connection signal="timeout" from="OddFishThrowersDelay" to="OnTheGround/FishThrower2/ThrowProjectileBehavior" method="throw"]
+[connection signal="timeout" from="OddFishThrowersDelay" to="OnTheGround/FishThrower3/ThrowProjectileBehavior" method="throw"]
+[connection signal="timeout" from="OddFishThrowersDelay" to="OnTheGround/FishThrower4/ThrowProjectileBehavior" method="throw"]
+[connection signal="timeout" from="OddFishThrowersDelay" to="OddFishThrowersTimer" method="start" binds= [-1.0]]
+[connection signal="timeout" from="OddFishThrowersTimer" to="OnTheGround/FishThrower2/ThrowProjectileBehavior" method="throw"]
+[connection signal="timeout" from="OddFishThrowersTimer" to="OnTheGround/FishThrower3/ThrowProjectileBehavior" method="throw"]
+[connection signal="timeout" from="OddFishThrowersTimer" to="OnTheGround/FishThrower4/ThrowProjectileBehavior" method="throw"]
 
 [editable path="OnTheGround/Target"]
