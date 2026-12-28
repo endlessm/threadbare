@@ -59,8 +59,6 @@ func shoot_projectile() -> void:
 			else:
 				_attack_random()
 
-	_set_target_position()
-
 
 func _attack_random() -> void:
 	var target := target_charlie if randi() % 2 == 0 else target_bryan

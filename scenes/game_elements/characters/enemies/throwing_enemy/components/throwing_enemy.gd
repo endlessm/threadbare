@@ -31,13 +31,6 @@ const REQUIRED_ANIMATIONS: Array[StringName] = [
 
 const DEFAULT_SPRITE_FRAME: SpriteFrames = preload("uid://deosvk5k4su5f")
 
-## When targetting the next walking position, skip this slice of the circle.
-const WALK_TARGET_SKIP_ANGLE: float = PI / 4.
-
-## When targetting the next walking position, skip an inner circle. The radius of the inner
-## circle is this proportion of the [member walking_range].
-const WALK_TARGET_SKIP_RANGE: float = 0.25
-
 ## The projectile will be instantiated at this distance from the [ThrowProjectileBehavior] node,
 ## in the direction of the player.
 @export_range(0., 100., 1., "or_greater", "suffix:m") var distance: float = 20.0:
@@ -62,9 +55,17 @@ const WALK_TARGET_SKIP_RANGE: float = 0.25
 ## (same [member throwing_period]).
 @export var odd_shoot: bool = false
 
-## Whether the enemy starts attacking or walking automatically. If false, make sure
+## Whether the enemy starts attacking and walking automatically. If false, make sure
 ## to call [method start].
 @export var autostart: bool = false
+
+@export_group("Walking", "walking")
+
+## If this is not zero, the enemy walks this amount of time between throws, with its
+## [ErraticWalkBehavior]. If it is bigger than [member throwing_period], the enemy walks all
+## the time. Change the speed and the turns in the [ErraticWalkBehavior], and limit where the
+## enemy walks with walls or bodies in the npcs_limit physics layer.
+@export_range(0., 10., 0.1, "or_greater", "suffix:s") var walking_time: float = 0.0
 
 @export_group("Visuals")
 
@@ -100,30 +101,7 @@ const WALK_TARGET_SKIP_RANGE: float = 0.25
 		projectile_properties = new_value
 		_setup_throw_behavior()
 
-@export_group("Walking", "walking")
-
-## If this is not zero, the enemy walks this amount of time between being idle and
-## throwing. If it is bigger than [member throwing_period], the enemy walks all the
-## time.
-@export_range(0., 10., 0.1, "or_greater", "suffix:s") var walking_time: float = 0.0:
-	set(value):
-		walking_time = value
-		queue_redraw()
-
-## The range that the enemy is allowed to walk. This is the radius of a circle that
-## has the initial position as center. The range is visible in the editor when
-## [member walking_time] is not zero.
-@export_range(0., 500., 1., "or_greater", "suffix:m") var walking_range: float = 300.0:
-	set(value):
-		walking_range = value
-		queue_redraw()
-
-## The moving speed of the enemy when walking.
-@export_range(20, 300, 5, "or_greater", "or_less", "suffix:m/s") var walking_speed: float = 50.0
-
 var _player: Node2D
-var _initial_position: Vector2
-var _target_position: Vector2
 var _is_attacking: bool
 var _is_defeated: bool
 var _has_started: bool = false
@@ -134,6 +112,7 @@ var _is_next_throw_prepared: bool = false
 
 @onready var timer: Timer = %Timer
 @onready var throw_behavior: ThrowProjectileBehavior = %ThrowProjectileBehavior
+@onready var walk_behavior: ErraticWalkBehavior = get_node_or_null("%ErraticWalkBehavior")
 @onready var hit_box: Area2D = %HitBox
 @onready var animated_sprite_2d: AnimatedSprite2D = %AnimatedSprite2D
 @onready var animation_player: AnimationPlayer = %AnimationPlayer
@@ -181,11 +160,12 @@ func _get_configuration_warnings() -> PackedStringArray:
 
 
 func _ready() -> void:
-	_initial_position = position
 	_set_sprite_frames(sprite_frames)
 	if Engine.is_editor_hint():
 		return
 	_setup_throw_behavior()
+	if walk_behavior:
+		walk_behavior.set_physics_process(false)
 	_player = get_tree().get_first_node_in_group("player") as Node2D
 	if is_instance_valid(_player):
 		_turn_to(_player)
@@ -193,27 +173,12 @@ func _ready() -> void:
 		start()
 
 
-func _draw() -> void:
-	if walking_time == 0 or walking_range == 0:
-		return
-	if Engine.is_editor_hint() or get_tree().is_debugging_collisions_hint():
-		draw_circle(_initial_position - position, walking_range, Color(0.0, 1.0, 1.0, 0.3))
-		draw_circle(
-			_initial_position - position,
-			walking_range * WALK_TARGET_SKIP_RANGE,
-			Color(0.0, 0.0, 0.0, 0.3),
-		)
-		if get_tree().is_debugging_collisions_hint():
-			## Only when playing with collision shapes visible, draw a dot for the target position:
-			draw_circle(_target_position - position, 10., Color(1.0, 0.0, 0.0, 0.7))
-
-
 func _get_state() -> State:
 	if _is_defeated:
 		return State.DEFEATED
 	if _is_attacking:
 		return State.ATTACKING
-	if is_zero_approx(walking_time) or is_zero_approx(walking_range):
+	if not walk_behavior or is_zero_approx(walking_time):
 		return State.IDLE
 	if timer.is_stopped() or timer.paused:
 		return State.IDLE
@@ -230,46 +195,36 @@ func _get_state() -> State:
 	return State.WALKING
 
 
-func _get_velocity() -> Vector2:
-	var delta: Vector2 = _target_position - position
-	if delta.is_zero_approx():
-		return Vector2.ZERO
-	return position.direction_to(_target_position) * min(delta.length(), walking_speed)
-
-
 func _process(_delta: float) -> void:
 	if Engine.is_editor_hint():
 		return
 	_prepare_next_throw()
 	var state: State = _get_state()
+	_set_walking(state == State.WALKING)
 	match state:
 		State.ATTACKING, State.DEFEATED:
 			return
 		State.IDLE:
 			if animated_sprite_2d.animation not in [&"attack anticipation", &"attack once"]:
 				animation_player.play("idle")
-			return
 		State.WALKING:
-			velocity = _get_velocity()
-			move_and_slide()
-			if get_tree().is_debugging_collisions_hint():
-				# Update the debug shapes when the position changes:
-				queue_redraw()
+			# Face where it walks, unless it walks mostly up or down.
+			if absf(velocity.x) > velocity.length() * 0.2:
+				_face(velocity.x)
 			if not velocity.is_zero_approx():
+				# The idle animation keys the sprite animation, so stop it.
+				if animation_player.current_animation == &"idle":
+					animation_player.stop(true)
 				animated_sprite_2d.play(&"walk")
 
 
-func _set_target_position() -> void:
-	var current_angle := _initial_position.angle_to_point(position)
-	var start_angle := current_angle + WALK_TARGET_SKIP_ANGLE / 2.
-	var end_angle := 2 * PI - current_angle - WALK_TARGET_SKIP_ANGLE / 2.
-	_target_position = (
-		_initial_position
-		+ (
-			Vector2.LEFT.rotated(randf_range(start_angle, end_angle))
-			* walking_range * randf_range(WALK_TARGET_SKIP_RANGE, 1.0)
-		)
-	)
+## Let the [ErraticWalkBehavior] move the enemy only while walking.
+func _set_walking(walking: bool) -> void:
+	if not walk_behavior or walk_behavior.is_physics_processing() == walking:
+		return
+	walk_behavior.set_physics_process(walking)
+	if not walking:
+		velocity = Vector2.ZERO
 
 
 ## The timer ticks when the enemy throws, so the throws are [member throwing_period] apart
@@ -312,8 +267,16 @@ func _start_anticipation() -> void:
 
 ## Turn around to face [param target], like when throwing at it.
 func _turn_to(target: Node2D) -> void:
-	var direction := throw_behavior.global_position.direction_to(target.global_position)
-	scale.x = 1 if direction.x < 0 else -1
+	_face(throw_behavior.global_position.direction_to(target.global_position).x)
+
+
+## Face left if [param direction_x] is negative, or right if not. The art faces right, so
+## facing left keeps the scale.
+func _face(direction_x: float) -> void:
+	# Set the whole transform. Walking moves the body with its global transform, which turns a
+	# negative scale.x into a rotation of 180 degrees, so setting scale.x alone would undo it.
+	var flip := 1.0 if direction_x < 0 else -1.0
+	transform = Transform2D(0.0, Vector2(flip, 1.0), 0.0, position)
 
 
 ## How long the "attack anticipation" sprite animation lasts, once, in seconds.
@@ -390,7 +353,6 @@ func _on_sprite_animation_looped() -> void:
 
 func shoot_projectile() -> void:
 	if shoot_projectile_at(_player):
-		_set_target_position()
 		_is_attacking = false
 
 
@@ -436,8 +398,6 @@ func start() -> void:
 		await get_tree().create_timer(throwing_period / 2).timeout
 	# Attack immediately. The first throw starts the timer.
 	_start_anticipation()
-	_initial_position = position
-	_set_target_position()
 
 
 ## Play a remove animation and then remove the enemy from the scene.
