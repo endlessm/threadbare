@@ -25,7 +25,7 @@ enum State {
 	RETURNING,
 }
 
-const DEFAULT_SPRITE_FRAMES = preload("uid://ovu5wqo15s5g")
+const DEFAULT_SPRITE_FRAMES = preload("uid://deosvk5k4su5f")
 
 @export_category("Appearance")
 @export var sprite_frames: SpriteFrames = DEFAULT_SPRITE_FRAMES:
