@@ -62,6 +62,10 @@ enum State {
 ## screen to count as a swipe.
 const SWIPE_MIN_DISTANCE: float = 40.0
 
+## Ignore the mouse for this long after the last touch, in milliseconds. See
+## [method _is_mouse_motion_from_touch].
+const IGNORE_MOUSE_AFTER_TOUCH_TIME: int = 500
+
 ## How far a throw from this control can reach.
 ## This is the length of the [member ray_cast_2d].
 @export_range(0.0, 500.0, 1.0, "or_greater") var string_length: float = 200.0:
@@ -115,6 +119,9 @@ var _touch_index: int = -1
 ## coordinates.
 var _touch_start_position: Vector2
 
+## When the last touch event was received, in milliseconds, or -1.
+var _last_touch_time: int = -1
+
 ## True if the finger was lifted, so the next frame should throw.
 var _touch_throw_requested: bool = false
 
@@ -141,9 +148,7 @@ func _unhandled_input(_event: InputEvent) -> void:
 		return
 
 	if _event is InputEventMouseMotion:
-		# Ignore the mouse motion that Godot emulates from touch, for example
-		# when dragging the virtual joystick.
-		if _event.device == InputEvent.DEVICE_ID_EMULATION:
+		if _is_mouse_motion_from_touch(_event):
 			return
 		if not Settings.keyboard_only:
 			aim_at(get_global_mouse_position())
@@ -182,7 +187,12 @@ func _unhandled_input(_event: InputEvent) -> void:
 ## closer than [constant SWIPE_MIN_DISTANCE] to where it touched the screen.
 ## That way a tap doesn't throw, and moving the finger back cancels the throw.
 ## Only one finger is followed at a time.
+## [br][br]
+## Does nothing if [member Settings.touch_controls] is off.
 func _handle_touch(event: InputEvent) -> void:
+	_last_touch_time = Time.get_ticks_msec()
+	if not Settings.touch_controls:
+		return
 	if event is InputEventScreenDrag:
 		if event.index == _touch_index:
 			_aim_with_swipe(event.position)
@@ -197,6 +207,22 @@ func _handle_touch(event: InputEvent) -> void:
 		_touch_index = -1
 		if _aim_with_swipe(event.position):
 			_touch_throw_requested = true
+
+
+## True if the mouse motion comes from a finger, so it must not aim. Otherwise a
+## tap would aim like the mouse does.
+## [br][br]
+## Godot marks the mouse motion that it emulates from touch. But some platforms
+## also send their own, which looks like a real mouse. For example, web browsers
+## do when the finger moves slightly during a tap. So also ignore the mouse while
+## a finger is touching the screen, and for a moment after that.
+func _is_mouse_motion_from_touch(event: InputEventMouseMotion) -> bool:
+	if event.device == InputEvent.DEVICE_ID_EMULATION or _touch_index != -1:
+		return true
+	return (
+		_last_touch_time != -1
+		and Time.get_ticks_msec() - _last_touch_time < IGNORE_MOUSE_AFTER_TOUCH_TIME
+	)
 
 
 ## Aim in the direction of the swipe that ends at [param swipe_end], in viewport
@@ -215,9 +241,12 @@ func _aim_with_swipe(swipe_end: Vector2) -> bool:
 
 ## True if the aim actions should aim: when playing with a joypad, or with the
 ## keyboard only. With keyboard + mouse the mouse aims, and the aim keys, which
-## are also the movement keys, must not.
+## are also the movement keys, must not. With touch, swiping aims.
 func _aims_with_actions() -> bool:
-	return Settings.keyboard_only or InputHelper.device != InputHelper.DEVICE_KEYBOARD
+	return (
+		Settings.keyboard_only
+		or InputHelper.device not in [InputHelper.DEVICE_KEYBOARD, InputHelper.DEVICE_TOUCH]
+	)
 
 
 ## Aim towards [param target], in global coordinates.
@@ -372,6 +401,8 @@ func _update_input_processing() -> void:
 
 func _ready() -> void:
 	Settings.keyboard_only_changed.connect(_update_mouse_hold)
+	# A finger being followed would keep the mouse from aiming.
+	Settings.touch_controls_changed.connect(_forget_held_input)
 	# The player's control stays aiming while the player lacks the grappling
 	# ability, but its parent PlayerHook is hidden then.
 	visibility_changed.connect(_update_mouse_hold)

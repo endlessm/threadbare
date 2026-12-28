@@ -8,6 +8,10 @@ extends TextureRect
 ## [member action_name] instead of the key. See [member Settings.keyboard_only].
 @export var alternative: bool = false
 
+## If true, when playing with the touch controls, show the tap gesture, because
+## tapping presses [member action_name]. See [member Settings.touch_controls].
+@export var is_tap_action: bool = false
+
 @export var devices: InputDeviceTextures = preload("uid://dptr7n813wvqd")
 
 
@@ -21,14 +25,22 @@ func _process(_delta: float) -> void:
 func _ready() -> void:
 	if devices:
 		InputHelper.device_changed.connect(_on_input_device_changed)
-		Settings.keyboard_only_changed.connect(_on_keyboard_only_changed)
-		_on_input_device_changed(InputHelper.device, InputHelper.device_index)
+		Settings.keyboard_only_changed.connect(_refresh_texture)
+		Settings.touch_controls_changed.connect(_refresh_texture)
+		_refresh_texture()
 	else:
 		push_warning("%s: Per-device textures not configured" % get_path())
 
 
 func _on_input_device_changed(device: String, _device_index: int) -> void:
-	if device == InputHelper.DEVICE_KEYBOARD:
+	# Don't check that the device is touch, because it isn't reliable. For example,
+	# on the web a finger moving also sends mouse motion like a real mouse, and
+	# before the first touch the device may be the keyboard.
+	if is_tap_action and Settings.touch_controls:
+		texture = devices.touch_tap
+	# For touch, fall back to the keyboard, although the InputHud doesn't show these
+	# icons while the touch controls are on.
+	elif device in [InputHelper.DEVICE_KEYBOARD, InputHelper.DEVICE_TOUCH]:
 		if alternative and not Settings.keyboard_only:
 			_set_mouse_texture()
 		else:
@@ -37,7 +49,7 @@ func _on_input_device_changed(device: String, _device_index: int) -> void:
 		_set_joypad_texture(device)
 
 
-func _on_keyboard_only_changed() -> void:
+func _refresh_texture() -> void:
 	_on_input_device_changed(InputHelper.device, InputHelper.device_index)
 
 

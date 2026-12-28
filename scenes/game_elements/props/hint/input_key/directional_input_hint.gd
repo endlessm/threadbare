@@ -49,7 +49,10 @@ func _set_action_prefix(new_prefix: StringName) -> void:
 
 
 func _refresh_textures() -> void:
-	if InputHelper.device == InputHelper.DEVICE_KEYBOARD:
+	# With touch, a VirtualJoystick is used instead. It's visible on screen, so
+	# no input hint is necessary. Fall back to the keyboard, although the InputHud
+	# doesn't show these icons while the touch controls are on.
+	if InputHelper.device in [InputHelper.DEVICE_KEYBOARD, InputHelper.DEVICE_TOUCH]:
 		_set_keyboard()
 	else:
 		_set_joypad()

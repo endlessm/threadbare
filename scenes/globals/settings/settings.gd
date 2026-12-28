@@ -178,6 +178,10 @@ func _ready() -> void:
 	_load_project_settings_overrides()
 	_set_minimum_window_size()
 
+	# InputHelper starts with this on if the platform reports a touchscreen, and
+	# then it doesn't emit the signal. But only a touch should turn on the touch
+	# controls, so wait for the first one.
+	InputHelper.has_detected_touchscreen = false
 	InputHelper.touchscreen_detected.connect(_on_touchscreen_detected)
 	InputHelper.keyboard_detected.connect(_on_keyboard_detected)
 	InputHelper.joypad_detected.connect(_on_joypad_detected)
