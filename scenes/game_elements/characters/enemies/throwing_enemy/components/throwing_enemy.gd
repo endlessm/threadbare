@@ -215,10 +215,7 @@ func _ready() -> void:
 		return
 	_player = get_tree().get_first_node_in_group("player") as Node2D
 	if is_instance_valid(_player):
-		var direction: Vector2 = projectile_marker.global_position.direction_to(
-			_player.global_position
-		)
-		scale.x = 1 if direction.x < 0 else -1
+		_turn_to(_player)
 	if autostart:
 		start()
 
@@ -332,11 +329,18 @@ func _start_anticipation() -> void:
 	if not is_instance_valid(_player):
 		return
 	_is_attacking = true
+	_turn_to(_player)
 	# The idle animation keys the sprite animation, so stop it. Keep the state, or
 	# stopping would apply the idle animation to the sprite once more.
 	animation_player.stop(true)
 	_attack_sound.play()
 	_play_attack_animation(&"attack anticipation")
+
+
+## Turn around to face [param target], like when throwing at it.
+func _turn_to(target: Node2D) -> void:
+	var direction := projectile_marker.global_position.direction_to(target.global_position)
+	scale.x = 1 if direction.x < 0 else -1
 
 
 ## How long the "attack anticipation" sprite animation lasts, once, in seconds.
