@@ -3,6 +3,7 @@
 [ext_resource type="Script" uid="uid://djmphyxuypgn1" path="res://scenes/quests/story_quests/verso/1_verso_combat_anger/verso_combat_components/throwing_enemy_health.gd" id="1_88n2w"]
 [ext_resource type="PackedScene" uid="uid://cwfsydjtknnsn" path="res://scenes/quests/story_quests/verso/1_verso_combat_anger/verso_combat_components/verso_projectile.tscn" id="2_1njs3"]
 [ext_resource type="SpriteFrames" uid="uid://deosvk5k4su5f" path="res://scenes/quests/template_quests/NO_EDIT/NO_EDIT_enemy_components/NO_EDIT_enemy.tres" id="2_88n2w"]
+[ext_resource type="Script" uid="uid://bvf2s4qrvcdo0" path="res://scenes/game_logic/throw_projectile_behavior.gd" id="throw_behavior_script"]
 
 [sub_resource type="CapsuleShape2D" id="CapsuleShape2D_3vyb7"]
 height = 42.0
@@ -207,9 +208,13 @@ unique_name_in_owner = true
 process_callback = 0
 wait_time = 5.0
 
-[node name="ProjectileMarker" type="Marker2D" parent="." unique_id=2071670219]
+[node name="ThrowProjectileBehavior" type="Node2D" parent="." unique_id=737516053]
 unique_name_in_owner = true
 position = Vector2(-35, -31)
+script = ExtResource("throw_behavior_script")
+projectile_scene = ExtResource("2_1njs3")
+distance = 20.0
+add_mode = 1
 
 [node name="HitBox" type="Area2D" parent="." unique_id=1518181480]
 unique_name_in_owner = true

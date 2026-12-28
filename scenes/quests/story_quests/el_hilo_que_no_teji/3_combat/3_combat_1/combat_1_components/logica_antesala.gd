@@ -212,14 +212,22 @@ func _sombras() -> Array[Node]:
 
 
 func _configurar_sombras() -> void:
-	var etiquetas: Array[String] = [ETIQUETA_IRA]
-	var colores: Dictionary[String, Color] = {ETIQUETA_IRA: COLOR_IRA}
 	for sombra in _sombras():
-		sombra.allowed_labels = etiquetas
-		sombra.color_per_label = colores
-		sombra.projectile_speed = VELOCIDAD_PROYECTIL
+		var lanzador: ThrowProjectileBehavior = sombra.throw_behavior
+		if not lanzador.projectile_created.is_connected(_pintar_proyectil):
+			lanzador.projectile_created.connect(_pintar_proyectil)
+		var propiedades: ProjectileProperties = sombra.projectile_properties
+		propiedades = propiedades.duplicate() if propiedades else ProjectileProperties.new()
+		propiedades.speed = VELOCIDAD_PROYECTIL
+		propiedades.duration = DURACION_PROYECTIL
+		sombra.projectile_properties = propiedades
 		sombra.throwing_period = SEGUNDOS_ENTRE_DISPAROS
-		sombra.projectile_duration = DURACION_PROYECTIL
+
+
+## Los proyectiles de las sombras son de ira.
+func _pintar_proyectil(proyectil: Projectile) -> void:
+	proyectil.label = ETIQUETA_IRA
+	proyectil.color = COLOR_IRA
 
 
 func _conectar_jarrones() -> void:

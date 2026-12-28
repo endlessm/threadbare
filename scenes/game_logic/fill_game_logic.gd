@@ -8,12 +8,11 @@ extends Node
 ##
 ## This is a piece of the fill-matching mechanic.
 ## [br][br]
-## Gives each [Projectile] thrown by a [ThrowProjectileBehavior] the label and optional
-## color of a [FillingBarrel] that is not filled yet, picked at random. If that barrel has a
-## [member FillingBarrel.projectile_scene], the behavior throws that scene instead of its own.
-## So the throwers only throw projectiles that can fill the remaining barrels. Each
-## [ThrowingEnemy] gets the labels and colors of the barrels that are not filled yet, and
-## picks them itself.
+## Gives each [Projectile] thrown by a [ThrowProjectileBehavior], including the one of each
+## [ThrowingEnemy], the label and optional color of a [FillingBarrel] that is not filled yet,
+## picked at random. If that barrel has a [member FillingBarrel.projectile_scene], the
+## behavior throws that scene instead of its own. So the throwers only throw projectiles that
+## can fill the remaining barrels.
 ## [br][br]
 ## [ThrowingEnemy]s start and stop throwing with the game. A [ThrowProjectileBehavior]
 ## without a character throws when a [Timer] of the level tells it to: connect
@@ -21,7 +20,7 @@ extends Node
 ## [method Timer.stop].
 ## [br][br]
 ## Also keep track of the completed [FillingBarrel]s and emit [signal goal_reached]
-## when [member barrels_to_win] is reached.
+## when [member barrels_to_win] is reached. Then the projectiles thrown in the game are removed.
 
 ## Emitted when the game starts, when the throwers are ready to get labels and colors.
 signal started
@@ -95,9 +94,6 @@ func _update_labels() -> void:
 			_color_per_label[filling_barrel.label] = filling_barrel.color
 		if filling_barrel.projectile_scene:
 			_scene_per_label[filling_barrel.label] = filling_barrel.projectile_scene
-	for enemy: ThrowingEnemy in get_tree().get_nodes_in_group("throwing_enemy"):
-		enemy.allowed_labels = _labels.duplicate()
-		enemy.color_per_label = _color_per_label.duplicate()
 
 
 func _connect_behavior(behavior: ThrowProjectileBehavior) -> void:
@@ -128,9 +124,12 @@ func _on_about_to_throw(behavior: ThrowProjectileBehavior) -> void:
 		behavior.projectile_scene = barrel_scene
 
 
-## Give the projectile the label picked for it, and the color of its barrel.
+## Give the projectile the label picked for it, and the color of its barrel. Remove it when
+## the goal is reached.
 func _on_projectile_created(projectile: Projectile, behavior: ThrowProjectileBehavior) -> void:
 	_restore_scene(behavior)
+	# A projectile freed before the goal is disconnected by the engine.
+	goal_reached.connect(projectile.remove, CONNECT_ONE_SHOT)
 	if behavior not in _label_per_behavior:
 		return
 	var label: String = _label_per_behavior[behavior]
@@ -153,5 +152,4 @@ func _on_barrel_completed() -> void:
 	if barrels_completed < barrels_to_win:
 		return
 	get_tree().call_group("throwing_enemy", "remove")
-	get_tree().call_group("projectiles", "remove")
 	goal_reached.emit()

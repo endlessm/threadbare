@@ -3,6 +3,12 @@
 [ext_resource type="Script" uid="uid://cf2qq4u0k3mdg" path="res://scenes/quests/story_quests/eldrune/2_combat/combat_components/eldrune_throwing_enemy.gd" id="1_078bi"]
 [ext_resource type="SpriteFrames" uid="uid://bdop8df62qlht" path="res://scenes/quests/story_quests/eldrune/2_combat/combat_components/eldrune_throwing_enemy.tres" id="2_0f22l"]
 [ext_resource type="PackedScene" uid="uid://j8mqjkg0rvai" path="res://scenes/quests/template_quests/NO_EDIT/2_NO_EDIT_combat/NO_EDIT_combat_components/NO_EDIT_projectile.tscn" id="3_ebctp"]
+[ext_resource type="Script" uid="uid://bvf2s4qrvcdo0" path="res://scenes/game_logic/throw_projectile_behavior.gd" id="throw_behavior_script"]
+[ext_resource type="Script" uid="uid://lvyxsu2va53a" path="res://scenes/game_elements/props/projectile/components/projectile_properties.gd" id="projectile_properties_9t6ta"]
+
+[sub_resource type="Resource" id="ProjectileProperties_z8k3m"]
+script = ExtResource("projectile_properties_9t6ta")
+speed = 50.0
 
 [sub_resource type="CapsuleShape2D" id="CapsuleShape2D_3vyb7"]
 radius = 29.999989
@@ -193,7 +199,7 @@ script = ExtResource("1_078bi")
 throwing_period = 3.0
 sprite_frames = ExtResource("2_0f22l")
 projectile_scene = ExtResource("3_ebctp")
-projectile_speed = 50.0
+projectile_properties = SubResource("ProjectileProperties_z8k3m")
 walking_speed = 0.0
 
 [node name="AnimatedSprite2D" type="AnimatedSprite2D" parent="." unique_id=314637496]
@@ -214,9 +220,13 @@ unique_name_in_owner = true
 process_callback = 0
 wait_time = 5.0
 
-[node name="ProjectileMarker" type="Marker2D" parent="." unique_id=294463985]
+[node name="ThrowProjectileBehavior" type="Node2D" parent="." unique_id=1691155177]
 unique_name_in_owner = true
 position = Vector2(-35, -31)
+script = ExtResource("throw_behavior_script")
+projectile_scene = ExtResource("3_ebctp")
+distance = 20.0
+add_mode = 1
 
 [node name="HitBox" type="Area2D" parent="." unique_id=109913539]
 unique_name_in_owner = true

@@ -175,12 +175,17 @@ func _ready() -> void:
 
 
 func _configurar_sombras() -> void:
-	var etiquetas: Array[String] = [ETIQUETA_IRA]
-	var colores: Dictionary[String, Color] = {ETIQUETA_IRA: COLOR_IRA}
 	for sombra in get_tree().get_nodes_in_group(GRUPO_SOMBRAS):
 		if is_ancestor_of(sombra):
-			sombra.allowed_labels = etiquetas
-			sombra.color_per_label = colores
+			var lanzador: ThrowProjectileBehavior = sombra.throw_behavior
+			if not lanzador.projectile_created.is_connected(_pintar_proyectil):
+				lanzador.projectile_created.connect(_pintar_proyectil)
+
+
+## Los proyectiles de las sombras son de ira.
+func _pintar_proyectil(proyectil: Projectile) -> void:
+	proyectil.label = ETIQUETA_IRA
+	proyectil.color = COLOR_IRA
 
 
 func _olvidar_lo_guardado() -> void:

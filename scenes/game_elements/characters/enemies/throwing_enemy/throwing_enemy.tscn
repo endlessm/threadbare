@@ -3,6 +3,7 @@
 [ext_resource type="Script" uid="uid://dfj3625owet5p" path="res://scenes/game_elements/characters/enemies/throwing_enemy/components/throwing_enemy.gd" id="1_ffq0m"]
 [ext_resource type="SpriteFrames" uid="uid://deosvk5k4su5f" path="res://scenes/quests/template_quests/NO_EDIT/NO_EDIT_enemy_components/NO_EDIT_enemy.tres" id="2_cvpou"]
 [ext_resource type="PackedScene" uid="uid://j8mqjkg0rvai" path="res://scenes/quests/template_quests/NO_EDIT/2_NO_EDIT_combat/NO_EDIT_combat_components/NO_EDIT_projectile.tscn" id="2_yhlrh"]
+[ext_resource type="Script" uid="uid://bvf2s4qrvcdo0" path="res://scenes/game_logic/throw_projectile_behavior.gd" id="throw_behavior_script"]
 
 [sub_resource type="CapsuleShape2D" id="CapsuleShape2D_3vyb7"]
 height = 42.0
@@ -208,9 +209,13 @@ unique_name_in_owner = true
 process_callback = 0
 wait_time = 5.0
 
-[node name="ProjectileMarker" type="Marker2D" parent="." unique_id=60650531]
+[node name="ThrowProjectileBehavior" type="Node2D" parent="." unique_id=1679898112]
 unique_name_in_owner = true
 position = Vector2(-35, -31)
+script = ExtResource("throw_behavior_script")
+projectile_scene = ExtResource("2_yhlrh")
+distance = 20.0
+add_mode = 1
 
 [node name="HitBox" type="Area2D" parent="." unique_id=1709759726]
 unique_name_in_owner = true

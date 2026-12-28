@@ -9,12 +9,9 @@ extends CharacterBody2D
 ##
 ## This is a piece of the fill-matching mechanic.
 ## [br][br]
-## When throwing, the label/color of the [member projectile_scene] that is
-## thrown are picked from [member allowed_labels] and [member color_per_label].
-## These are typically updated by a [FillGameLogic] node in the scene.
-## [br][br]
-## If you want to throw different scenes depending on the target label, use
-## [member projectile_scene_for_label].
+## It throws with its [member throw_behavior]. In a fill-matching game, [FillGameLogic] gives
+## each projectile the label and color of a barrel. A script can do the same with the signals
+## of [member throw_behavior].
 
 enum State {
 	IDLE,
@@ -41,9 +38,12 @@ const WALK_TARGET_SKIP_ANGLE: float = PI / 4.
 ## circle is this proportion of the [member walking_range].
 const WALK_TARGET_SKIP_RANGE: float = 0.25
 
-## The projectile will be instantiated at this distance from the [member projectile_marker] node,
+## The projectile will be instantiated at this distance from the [ThrowProjectileBehavior] node,
 ## in the direction of the player.
-@export_range(0., 100., 1., "or_greater", "suffix:m") var distance: float = 20.0
+@export_range(0., 100., 1., "or_greater", "suffix:m") var distance: float = 20.0:
+	set(new_value):
+		distance = new_value
+		_setup_throw_behavior()
 
 ## The period of time between throwing projectiles.
 ## [br][br]
@@ -86,37 +86,19 @@ const WALK_TARGET_SKIP_RANGE: float = 0.25
 
 ## The scene to instantiate when spawning a projectile. The scene's root node
 ## should be a [Projectile].
-## [br][br]
-## If this is not set, then [member projectile_scene_for_label] must contain a
-## scene for every possible label.
 @export var projectile_scene: PackedScene:
 	set(new_value):
 		projectile_scene = new_value
 		update_configuration_warnings()
+		_setup_throw_behavior()
 
-## Alternative projectile scenes to spawn based on the target label.
-## [br][br]
-## When launching a projectile, if the chosen label is found in this dictionary,
-## the associated scene will be used. If not, the default [member projectile_scene]
-## will be used.
-@export var projectile_scene_for_label: Dictionary[String, PackedScene]:
+## The speed, duration and other properties of each projectile thrown. With
+## [member ProjectileProperties.follows_target], the projectile follows the player. If it's not
+## set, the projectiles get the defaults of [ProjectileProperties].
+@export var projectile_properties: ProjectileProperties:
 	set(new_value):
-		projectile_scene_for_label = new_value
-		update_configuration_warnings()
-
-## The speed of the projectile initial impulse and the projectile bouncing impulse.
-# fmt: off
-# gdscript-formatter joins the annotation with the variable, going over the
-# maximum line length.
-@export_range(10., 100., 5., "or_greater", "or_less", "suffix:m/s")
-var projectile_speed: float = 30.0
-# fmt: on
-
-## The life span of the projectile.
-@export_range(0., 10., 0.1, "or_greater", "suffix:s") var projectile_duration: float = 5.0
-
-## If true, the projectile will constantly adjust itself to target the player.
-@export var projectile_follows_player: bool = false
+		projectile_properties = new_value
+		_setup_throw_behavior()
 
 @export_group("Walking", "walking")
 
@@ -139,14 +121,6 @@ var projectile_speed: float = 30.0
 ## The moving speed of the enemy when walking.
 @export_range(20, 300, 5, "or_greater", "or_less", "suffix:m/s") var walking_speed: float = 50.0
 
-## The label of each projectile thrown will be a random choice from this array.
-## So if a label appears more than once, this will increase the chance that it is thrown.
-var allowed_labels: Array[String] = ["???"]
-
-## Optional mapping of color per label. This is used to tint projectiles to make a
-## color-matching game.
-var color_per_label: Dictionary[String, Color]
-
 var _player: Node2D
 var _initial_position: Vector2
 var _target_position: Vector2
@@ -159,7 +133,7 @@ var _has_started: bool = false
 var _is_next_throw_prepared: bool = false
 
 @onready var timer: Timer = %Timer
-@onready var projectile_marker: Marker2D = %ProjectileMarker
+@onready var throw_behavior: ThrowProjectileBehavior = %ThrowProjectileBehavior
 @onready var hit_box: Area2D = %HitBox
 @onready var animated_sprite_2d: AnimatedSprite2D = %AnimatedSprite2D
 @onready var animation_player: AnimationPlayer = %AnimationPlayer
@@ -201,10 +175,8 @@ func _get_configuration_warnings() -> PackedStringArray:
 	for animation in REQUIRED_ANIMATIONS:
 		if not sprite_frames.has_animation(animation):
 			warnings.append("sprite_frames is missing the following animation: %s" % animation)
-	if not projectile_scene and not projectile_scene_for_label:
-		warnings.append(
-			"At least one of projectile_scene and projectile_scene_for_label must be set"
-		)
+	if not projectile_scene:
+		warnings.append("projectile_scene must be set")
 	return warnings
 
 
@@ -213,6 +185,7 @@ func _ready() -> void:
 	_set_sprite_frames(sprite_frames)
 	if Engine.is_editor_hint():
 		return
+	_setup_throw_behavior()
 	_player = get_tree().get_first_node_in_group("player") as Node2D
 	if is_instance_valid(_player):
 		_turn_to(_player)
@@ -339,7 +312,7 @@ func _start_anticipation() -> void:
 
 ## Turn around to face [param target], like when throwing at it.
 func _turn_to(target: Node2D) -> void:
-	var direction := projectile_marker.global_position.direction_to(target.global_position)
+	var direction := throw_behavior.global_position.direction_to(target.global_position)
 	scale.x = 1 if direction.x < 0 else -1
 
 
@@ -416,10 +389,6 @@ func _on_sprite_animation_looped() -> void:
 
 
 func shoot_projectile() -> void:
-	if not allowed_labels:
-		_is_attacking = false
-		return
-
 	if shoot_projectile_at(_player):
 		_set_target_position()
 		_is_attacking = false
@@ -428,39 +397,19 @@ func shoot_projectile() -> void:
 func shoot_projectile_at(target: Node2D) -> bool:
 	if not is_instance_valid(target):
 		return false
-
-	var target_label: String = allowed_labels.pick_random()
-	var projectile := _spawn_projectile(target_label)
-	if projectile == null:
-		return false
-
-	projectile.direction = projectile_marker.global_position.direction_to(target.global_position)
-	projectile.global_position = projectile_marker.global_position + projectile.direction * distance
-	scale.x = 1 if projectile.direction.x < 0 else -1
-
-	if projectile_follows_player:
-		projectile.node_to_follow = target
-
-	projectile.speed = projectile_speed
-	projectile.duration = projectile_duration
-
-	get_tree().current_scene.add_child(projectile)
-	return true
+	# Turn before throwing, so the projectile comes out of the hand on the side of the target.
+	_turn_to(target)
+	return throw_behavior.throw_at(target) != null
 
 
-func _spawn_projectile(target_label: String) -> Projectile:
-	var scene: PackedScene = self.projectile_scene_for_label.get(target_label, projectile_scene)
-	if scene == null:
-		push_warning(self, " has null projectile scene for label ", target_label)
-		return null
-
-	var projectile: Projectile = scene.instantiate()
-
-	projectile.label = target_label
-	if projectile.label in color_per_label:
-		projectile.color = color_per_label[projectile.label]
-
-	return projectile
+## Pass the projectile properties of this enemy to its [ThrowProjectileBehavior]. Called when
+## ready and when they change. Not in the editor, where the scene would save them on the behavior.
+func _setup_throw_behavior() -> void:
+	if not is_node_ready() or Engine.is_editor_hint():
+		return
+	throw_behavior.projectile_scene = projectile_scene
+	throw_behavior.distance = distance
+	throw_behavior.projectile_properties = projectile_properties
 
 
 func _on_got_hit(body: Node2D) -> void:
