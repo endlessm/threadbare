@@ -187,8 +187,12 @@ func _unhandled_input(_event: InputEvent) -> void:
 ## closer than [constant SWIPE_MIN_DISTANCE] to where it touched the screen.
 ## That way a tap doesn't throw, and moving the finger back cancels the throw.
 ## Only one finger is followed at a time.
+## [br][br]
+## Does nothing if [member Settings.touch_controls] is off.
 func _handle_touch(event: InputEvent) -> void:
 	_last_touch_time = Time.get_ticks_msec()
+	if not Settings.touch_controls:
+		return
 	if event is InputEventScreenDrag:
 		if event.index == _touch_index:
 			_aim_with_swipe(event.position)
@@ -397,6 +401,8 @@ func _update_input_processing() -> void:
 
 func _ready() -> void:
 	Settings.keyboard_only_changed.connect(_update_mouse_hold)
+	# A finger being followed would keep the mouse from aiming.
+	Settings.touch_controls_changed.connect(_forget_held_input)
 	# The player's control stays aiming while the player lacks the grappling
 	# ability, but its parent PlayerHook is hidden then.
 	visibility_changed.connect(_update_mouse_hold)
