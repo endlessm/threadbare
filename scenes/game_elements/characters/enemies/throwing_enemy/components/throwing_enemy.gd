@@ -46,7 +46,12 @@ const WALK_TARGET_SKIP_RANGE: float = 0.25
 @export_range(0., 100., 1., "or_greater", "suffix:m") var distance: float = 20.0
 
 ## The period of time between throwing projectiles.
-## Note: Currently this is limited by the length of the AnimationPlayer animation "attack".
+## [br][br]
+## The enemy throws first when it starts, after the "attack anticipation" animation of
+## [member sprite_frames], and then every period, while "attack once" plays. The anticipation
+## starts before each throw, so it doesn't add to the period. If the period is shorter than
+## the whole attack, the next throw comes while "attack once" plays: then the enemy throws
+## again without the anticipation, and plays "attack once" from the start.
 @export_range(0.1, 10., 0.1, "or_greater", "suffix:s") var throwing_period: float = 5.0:
 	set(value):
 		throwing_period = value
@@ -149,6 +154,10 @@ var _is_attacking: bool
 var _is_defeated: bool
 var _has_started: bool = false
 
+## Whether the enemy already decided how to get to the next throw: with the anticipation, or
+## throwing again while "attack once" plays.
+var _is_next_throw_prepared: bool = false
+
 @onready var timer: Timer = %Timer
 @onready var projectile_marker: Marker2D = %ProjectileMarker
 @onready var hit_box: Area2D = %HitBox
@@ -170,7 +179,7 @@ func _set_sprite_frames(new_sprite_frames: SpriteFrames) -> void:
 	update_configuration_warnings()
 
 
-## The "attack" AnimationPlayer animation plays the "attack once" sprite animation.
+## The attack plays the "attack once" sprite animation after "attack anticipation".
 ## Older [SpriteFrames] don't have it, and their "attack" animation is
 ## the equivalent, so add "attack once" as a copy of it.
 static func _add_attack_once_fallback(frames: SpriteFrames) -> void:
@@ -261,6 +270,7 @@ func _get_velocity() -> Vector2:
 func _process(_delta: float) -> void:
 	if Engine.is_editor_hint():
 		return
+	_prepare_next_throw()
 	var state: State = _get_state()
 	match state:
 		State.ATTACKING, State.DEFEATED:
@@ -292,12 +302,113 @@ func _set_target_position() -> void:
 	)
 
 
+## The timer ticks when the enemy throws, so the throws are [member throwing_period] apart
+## from the first one.
 func _on_timeout() -> void:
 	if not is_instance_valid(_player):
 		return
+	if not _is_anticipating():
+		# Throwing again while "attack once" plays, without the anticipation.
+		_attack_sound.play()
+	_throw()
+
+
+## Start the anticipation before the next tick, so it ends when the enemy throws. If
+## "attack once" still plays then, the period is shorter than the whole attack: skip the
+## anticipation, and throw again on the tick.
+func _prepare_next_throw() -> void:
+	if not _has_started or _is_defeated or _is_next_throw_prepared or timer.is_stopped():
+		return
+	if timer.time_left > _get_anticipation_length():
+		return
+	_is_next_throw_prepared = true
+	if _is_throwing():
+		return
+	_start_anticipation()
+
+
+## Start an attack with the "attack anticipation" sprite animation.
+func _start_anticipation() -> void:
+	if not is_instance_valid(_player):
+		return
 	_is_attacking = true
-	animation_player.play(&"attack")
-	animation_player.queue(&"idle")
+	# The idle animation keys the sprite animation, so stop it. Keep the state, or
+	# stopping would apply the idle animation to the sprite once more.
+	animation_player.stop(true)
+	_attack_sound.play()
+	_play_attack_animation(&"attack anticipation")
+
+
+## How long the "attack anticipation" sprite animation lasts, once, in seconds.
+func _get_anticipation_length() -> float:
+	var frames := animated_sprite_2d.sprite_frames
+	if not frames or not frames.has_animation(&"attack anticipation"):
+		return 0.0
+	var speed := frames.get_animation_speed(&"attack anticipation") * animated_sprite_2d.speed_scale
+	if is_zero_approx(speed):
+		return 0.0
+	var length := 0.0
+	for index in frames.get_frame_count(&"attack anticipation"):
+		length += frames.get_frame_duration(&"attack anticipation", index)
+	return length / speed
+
+
+func _is_anticipating() -> bool:
+	return animated_sprite_2d.animation == &"attack anticipation"
+
+
+func _is_throwing() -> bool:
+	return animated_sprite_2d.animation == &"attack once" and animated_sprite_2d.is_playing()
+
+
+## Throw, and play "attack once" from its first frame. The first throw starts the timer.
+func _throw() -> void:
+	if _is_defeated:
+		return
+	_is_attacking = true
+	_is_next_throw_prepared = false
+	animation_player.stop(true)
+	_play_attack_animation(&"attack once")
+	animated_sprite_2d.set_frame_and_progress(0, 0.0)
+	shoot_projectile()
+	if timer.is_stopped():
+		timer.start()
+
+
+## Play [param animation_name] of the sprite, or go on with the attack right away if it has
+## no frames, because then the sprite never finishes it.
+func _play_attack_animation(animation_name: StringName) -> void:
+	var frames := animated_sprite_2d.sprite_frames
+	if frames.has_animation(animation_name) and frames.get_frame_count(animation_name) > 0:
+		animated_sprite_2d.play(animation_name)
+	else:
+		_on_attack_animation_ended(animation_name)
+
+
+## Go on with the attack when the sprite finishes [param animation_name]. After the first
+## anticipation, throw. After the next ones, wait for the tick of the timer to throw, holding
+## the last frame. After "attack once", go back to idle.
+func _on_attack_animation_ended(animation_name: StringName) -> void:
+	if _is_defeated:
+		return
+	match animation_name:
+		&"attack anticipation":
+			if timer.is_stopped():
+				_throw()
+			else:
+				animated_sprite_2d.pause()
+		&"attack once":
+			animation_player.play(&"idle")
+
+
+func _on_sprite_animation_finished() -> void:
+	_on_attack_animation_ended(animated_sprite_2d.animation)
+
+
+func _on_sprite_animation_looped() -> void:
+	# Some StoryQuests made the attack animations loop. Go on after the first time.
+	if animated_sprite_2d.animation in [&"attack anticipation", &"attack once"]:
+		_on_attack_animation_ended(animated_sprite_2d.animation)
 
 
 func shoot_projectile() -> void:
@@ -366,11 +477,12 @@ func start() -> void:
 	timer.wait_time = throwing_period
 	timer.timeout.connect(_on_timeout)
 	hit_box.body_entered.connect(_on_got_hit)
+	animated_sprite_2d.animation_finished.connect(_on_sprite_animation_finished)
+	animated_sprite_2d.animation_looped.connect(_on_sprite_animation_looped)
 	if odd_shoot:
 		await get_tree().create_timer(throwing_period / 2).timeout
-	# Throw immediately
-	_on_timeout()
-	timer.start()
+	# Attack immediately. The first throw starts the timer.
+	_start_anticipation()
 	_initial_position = position
 	_set_target_position()
 
