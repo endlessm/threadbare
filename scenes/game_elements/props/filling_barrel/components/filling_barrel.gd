@@ -34,6 +34,11 @@ const LOCKED_COLOR := Color(0.5, 0.5, 0.5, 1)
 ## Projectiles with this label fill the barrel.
 @export var label: String = "???"
 
+## Optional scene to throw for this barrel. In a [FillGameLogic] game, when a thrower throws a
+## projectile with the [member label] of this barrel, it throws this scene instead of its own.
+## For example, a fish for each fishbowl.
+@export var projectile_scene: PackedScene
+
 ## Optional color to tint the barrel.
 @export var color: Color:
 	set = _set_color
