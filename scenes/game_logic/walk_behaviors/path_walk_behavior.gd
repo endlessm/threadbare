@@ -16,8 +16,8 @@ extends BaseCharacterBehavior
 ## Emitted when [member character] reaches the ending of the path.
 signal ending_reached
 
-## Emitted when [member character] got stuck while walking the path.
-signal got_stuck
+## Emitted when [member is_stuck] changes.
+signal stuck_changed(is_stuck: bool)
 
 ## Emitted when turning around.
 signal direction_changed
@@ -56,6 +56,10 @@ var direction: int = 1:
 ## circles.
 var is_path_closed: bool
 
+## True if the character collides and can't walk faster than [member CharacterSpeeds.stuck_speed].
+var is_stuck: bool:
+	set = _set_is_stuck
+
 # Offset of each pointy point in the path.
 var _pointy_offsets: Array[float]
 
@@ -82,6 +86,13 @@ func _set_direction(new_direction: int) -> void:
 	if not is_node_ready():
 		return
 	direction_changed.emit()
+
+
+func _set_is_stuck(new_is_stuck: bool) -> void:
+	if is_stuck == new_is_stuck:
+		return
+	is_stuck = new_is_stuck
+	stuck_changed.emit(is_stuck)
 
 
 func _get_configuration_warnings() -> PackedStringArray:
@@ -137,13 +148,10 @@ func _physics_process(delta: float) -> void:
 	character.velocity = character.global_position.direction_to(target_position) * speeds.walk_speed
 	var collided := character.move_and_slide()
 
-	if collided and character.is_on_wall():
-		# Turn around when colliding:
-		if speeds.is_stuck(character):
-			got_stuck.emit()
-			if turn_around:
-				direction *= -1
-				return
+	is_stuck = collided and character.is_on_wall() and speeds.is_stuck(character)
+	if is_stuck and turn_around:
+		direction *= -1
+		return
 
 	if not is_path_closed:
 		# Turn around in endings:

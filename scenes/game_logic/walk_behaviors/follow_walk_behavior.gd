@@ -14,8 +14,8 @@ extends BaseCharacterBehavior
 ## Emitted when [member target] becomes reached or not.
 signal target_reached_changed(is_reached: bool)
 
-## Emitted when [member character] got stuck while walking.
-signal got_stuck
+## Emitted when [member is_stuck] changes.
+signal stuck_changed(is_stuck: bool)
 
 ## Parameters controlling the speed at which this character walks. If unset, the default values of
 ## [CharacterSpeeds] are used.
@@ -55,6 +55,10 @@ var distance: float = 0
 var is_target_reached: bool:
 	set = _set_is_target_reached
 
+## True if the character collides and can't walk faster than [member CharacterSpeeds.stuck_speed].
+var is_stuck: bool:
+	set = _set_is_stuck
+
 
 func _set_target(new_target: Node2D) -> void:
 	target = new_target
@@ -68,6 +72,13 @@ func _set_is_target_reached(new_is_target_reached: bool) -> void:
 		return
 	is_target_reached = new_is_target_reached
 	target_reached_changed.emit(is_target_reached)
+
+
+func _set_is_stuck(new_is_stuck: bool) -> void:
+	if is_stuck == new_is_stuck:
+		return
+	is_stuck = new_is_stuck
+	stuck_changed.emit(is_stuck)
 
 
 func _get_configuration_warnings() -> PackedStringArray:
@@ -110,9 +121,9 @@ func _physics_process(delta: float) -> void:
 
 	var collided := character.move_and_slide()
 
+	is_stuck = collided and character.is_on_wall() and speeds.is_stuck(character)
 	if collided and character.is_on_wall():
-		if speeds.is_stuck(character):
-			got_stuck.emit()
+		if is_stuck:
 			_update_direction()
 	else:
 		distance += speeds.walk_speed * delta
