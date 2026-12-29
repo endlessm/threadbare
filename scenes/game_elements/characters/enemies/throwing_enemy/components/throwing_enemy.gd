@@ -29,6 +29,9 @@ const REQUIRED_ANIMATIONS: Array[StringName] = [
 	&"defeated",
 ]
 
+## The sprite animations of the attack, which the enemy plays itself.
+const ATTACK_ANIMATIONS: Array[StringName] = [&"attack anticipation", &"attack once"]
+
 const DEFAULT_SPRITE_FRAME: SpriteFrames = preload("uid://deosvk5k4su5f")
 
 ## The projectile will be instantiated at this distance from the [ThrowProjectileBehavior] node,
@@ -115,7 +118,8 @@ var _is_next_throw_prepared: bool = false
 @onready var walk_behavior: ErraticWalkBehavior = get_node_or_null("%ErraticWalkBehavior")
 @onready var hit_box: Area2D = %HitBox
 @onready var animated_sprite_2d: AnimatedSprite2D = %AnimatedSprite2D
-@onready var animation_player: AnimationPlayer = %AnimationPlayer
+@onready var sprite_behavior: CharacterSpriteBehavior = %CharacterSpriteBehavior
+@onready var got_hit_animation: AnimationPlayer = %GotHitAnimation
 @onready var _idle_sound: AudioStreamPlayer2D = %IdleSound
 @onready var _attack_sound: AudioStreamPlayer2D = %AttackSound
 
@@ -128,7 +132,10 @@ func _set_sprite_frames(new_sprite_frames: SpriteFrames) -> void:
 		new_sprite_frames = DEFAULT_SPRITE_FRAME
 	if not Engine.is_editor_hint():
 		_add_attack_once_fallback(new_sprite_frames)
+	var was_playing := animated_sprite_2d.is_playing()
 	animated_sprite_2d.sprite_frames = new_sprite_frames
+	if was_playing:
+		animated_sprite_2d.play()
 	update_configuration_warnings()
 
 
@@ -164,6 +171,10 @@ func _ready() -> void:
 	if Engine.is_editor_hint():
 		return
 	_setup_throw_behavior()
+	animated_sprite_2d.animation_changed.connect(_play_idle_sound)
+	animated_sprite_2d.animation_looped.connect(_play_idle_sound)
+	if animated_sprite_2d.is_playing():
+		_play_idle_sound()
 	if walk_behavior:
 		walk_behavior.set_physics_process(false)
 	_player = get_tree().get_first_node_in_group("player") as Node2D
@@ -201,21 +212,27 @@ func _process(_delta: float) -> void:
 	_prepare_next_throw()
 	var state: State = _get_state()
 	_set_walking(state == State.WALKING)
-	match state:
-		State.ATTACKING, State.DEFEATED:
-			return
-		State.IDLE:
-			if animated_sprite_2d.animation not in [&"attack anticipation", &"attack once"]:
-				animation_player.play("idle")
-		State.WALKING:
-			# Face where it walks, unless it walks mostly up or down.
-			if absf(velocity.x) > velocity.length() * 0.2:
-				_face(velocity.x)
-			if not velocity.is_zero_approx():
-				# The idle animation keys the sprite animation, so stop it.
-				if animation_player.current_animation == &"idle":
-					animation_player.stop(true)
-				animated_sprite_2d.play(&"walk")
+	# The attack animations go on after the throw, so wait for them to end.
+	var is_attack_playing := animated_sprite_2d.animation in ATTACK_ANIMATIONS
+	_set_sprite_behavior_enabled(state in [State.IDLE, State.WALKING] and not is_attack_playing)
+	# Face where it walks, unless it walks mostly up or down.
+	if state == State.WALKING and absf(velocity.x) > velocity.length() * 0.2:
+		_face(velocity.x)
+
+
+## Let the [CharacterSpriteBehavior] play the idle and walk sprite animations, or stop it so
+## the attack and defeated animations can play.
+func _set_sprite_behavior_enabled(enabled: bool) -> void:
+	sprite_behavior.process_mode = (
+		ProcessMode.PROCESS_MODE_INHERIT if enabled else ProcessMode.PROCESS_MODE_DISABLED
+	)
+
+
+## Play the idle sound on the first frame of the idle sprite animation, each time it starts
+## or loops, so it keeps in step with the frames.
+func _play_idle_sound() -> void:
+	if animated_sprite_2d.animation == &"idle" and not _is_defeated:
+		_idle_sound.play()
 
 
 ## Let the [ErraticWalkBehavior] move the enemy only while walking.
@@ -258,9 +275,7 @@ func _start_anticipation() -> void:
 		return
 	_is_attacking = true
 	_turn_to(_player)
-	# The idle animation keys the sprite animation, so stop it. Keep the state, or
-	# stopping would apply the idle animation to the sprite once more.
-	animation_player.stop(true)
+	_set_sprite_behavior_enabled(false)
 	_attack_sound.play()
 	_play_attack_animation(&"attack anticipation")
 
@@ -307,7 +322,7 @@ func _throw() -> void:
 		return
 	_is_attacking = true
 	_is_next_throw_prepared = false
-	animation_player.stop(true)
+	_set_sprite_behavior_enabled(false)
 	_play_attack_animation(&"attack once")
 	animated_sprite_2d.set_frame_and_progress(0, 0.0)
 	shoot_projectile()
@@ -338,7 +353,8 @@ func _on_attack_animation_ended(animation_name: StringName) -> void:
 			else:
 				animated_sprite_2d.pause()
 		&"attack once":
-			animation_player.play(&"idle")
+			# Leave the attack animations, so the CharacterSpriteBehavior takes over.
+			animated_sprite_2d.play(&"idle" if velocity.is_zero_approx() else &"walk")
 
 
 func _on_sprite_animation_finished() -> void:
@@ -347,7 +363,7 @@ func _on_sprite_animation_finished() -> void:
 
 func _on_sprite_animation_looped() -> void:
 	# Some StoryQuests made the attack animations loop. Go on after the first time.
-	if animated_sprite_2d.animation in [&"attack anticipation", &"attack once"]:
+	if animated_sprite_2d.animation in ATTACK_ANIMATIONS:
 		_on_attack_animation_ended(animated_sprite_2d.animation)
 
 
@@ -378,7 +394,7 @@ func _on_got_hit(body: Node2D) -> void:
 	if body is Projectile and not body.can_hit_enemy and not _is_defeated:
 		return
 	body.queue_free()
-	animation_player.play(&"got hit")
+	got_hit_animation.play(&"got hit")
 
 
 ## Start attacking and/or walking. The enemy will be idle until this is called.
@@ -400,13 +416,32 @@ func start() -> void:
 	_start_anticipation()
 
 
-## Play a remove animation and then remove the enemy from the scene.
+## Play the "defeated" sprite animation and then remove the enemy from the scene.
 func remove() -> void:
 	timer.stop()
 	_is_defeated = true
-	animation_player.play(&"defeated")
-	await animation_player.animation_finished
+	_set_sprite_behavior_enabled(false)
+	await _play_defeated_animation()
 	queue_free()
+
+
+## Play the "defeated" sprite animation once, and return when it ends. Return right away if
+## it has no frames or no speed, because then it never ends.
+func _play_defeated_animation() -> void:
+	var frames := animated_sprite_2d.sprite_frames
+	if not frames or not frames.has_animation(&"defeated"):
+		return
+	if (
+		frames.get_frame_count(&"defeated") == 0
+		or is_zero_approx(frames.get_animation_speed(&"defeated"))
+	):
+		return
+	animated_sprite_2d.play(&"defeated")
+	# A looping animation never finishes, so end it after the first time.
+	if frames.get_animation_loop(&"defeated"):
+		await animated_sprite_2d.animation_looped
+	else:
+		await animated_sprite_2d.animation_finished
 
 
 func _set_idle_sound_stream(new_value: AudioStream) -> void:
