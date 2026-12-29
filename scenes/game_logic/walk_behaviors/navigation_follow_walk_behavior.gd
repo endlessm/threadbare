@@ -136,6 +136,7 @@ func _physics_process(delta: float) -> void:
 	var retarget := false
 
 	if agent.is_navigation_finished():
+		is_running = false
 		character.velocity = character.velocity.move_toward(
 			Vector2.ZERO,
 			speeds.stopping_step * delta,
