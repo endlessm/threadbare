@@ -13,10 +13,15 @@ extends CharacterBody2D
 ## each projectile the label and color of a barrel. A script can do the same with the signals
 ## of [member throw_behavior].
 
+## The possible enemy states.
 enum State {
+	## Standing still between throws, or before starting.
 	IDLE,
+	## Walking with the [ErraticWalkBehavior], in the middle of the throwing period.
 	WALKING,
+	## Playing the attack anticipation, until throwing.
 	ATTACKING,
+	## Playing the defeated animation, before being removed.
 	DEFEATED,
 }
 
@@ -104,14 +109,18 @@ const DEFAULT_SPRITE_FRAME: SpriteFrames = preload("uid://deosvk5k4su5f")
 		projectile_properties = new_value
 		_setup_throw_behavior()
 
+## The current enemy state. The enemy changes it when it attacks, walks and is defeated.
+var state: State = State.IDLE:
+	set = _set_state
+
 var _player: Node2D
-var _is_attacking: bool
-var _is_defeated: bool
 var _has_started: bool = false
 
-## Whether the enemy already decided how to get to the next throw: with the anticipation, or
-## throwing again while "attack once" plays.
-var _is_next_throw_prepared: bool = false
+## Starts the anticipation before each throw, so it ends when the enemy throws.
+var _anticipation_timer: Timer
+
+## Starts and ends the walk in the middle of each throwing period.
+var _walk_timer: Timer
 
 @onready var timer: Timer = %Timer
 @onready var throw_behavior: ThrowProjectileBehavior = %ThrowProjectileBehavior
@@ -171,12 +180,15 @@ func _ready() -> void:
 	if Engine.is_editor_hint():
 		return
 	_setup_throw_behavior()
+	_anticipation_timer = _add_one_shot_timer(_on_anticipation_timer_timeout)
+	_walk_timer = _add_one_shot_timer(_on_walk_timer_timeout)
 	animated_sprite_2d.animation_changed.connect(_play_idle_sound)
 	animated_sprite_2d.animation_looped.connect(_play_idle_sound)
 	if animated_sprite_2d.is_playing():
 		_play_idle_sound()
 	if walk_behavior:
-		walk_behavior.set_physics_process(false)
+		walk_behavior.direction_changed.connect(_face_walking_direction)
+	_set_state(state)
 	_player = get_tree().get_first_node_in_group("player") as Node2D
 	if is_instance_valid(_player):
 		_turn_to(_player)
@@ -184,40 +196,28 @@ func _ready() -> void:
 		start()
 
 
-func _get_state() -> State:
-	if _is_defeated:
-		return State.DEFEATED
-	if _is_attacking:
-		return State.ATTACKING
-	if not walk_behavior or is_zero_approx(walking_time):
-		return State.IDLE
-	if timer.is_stopped() or timer.paused:
-		return State.IDLE
-	var walk_start_time: float
-	var walk_end_time: float
-	if walking_time > timer.wait_time:
-		walk_start_time = 0.0
-		walk_end_time = timer.wait_time
-	else:
-		walk_start_time = (timer.wait_time - walking_time) / 2
-		walk_end_time = walk_start_time + walking_time
-	if walk_end_time < timer.time_left or timer.time_left < walk_start_time:
-		return State.IDLE
-	return State.WALKING
+## Add a one-shot [Timer] that counts like [member timer] and calls [param on_timeout].
+func _add_one_shot_timer(on_timeout: Callable) -> Timer:
+	var one_shot_timer := Timer.new()
+	one_shot_timer.one_shot = true
+	one_shot_timer.process_callback = timer.process_callback
+	one_shot_timer.timeout.connect(on_timeout)
+	add_child(one_shot_timer)
+	return one_shot_timer
 
 
-func _process(_delta: float) -> void:
-	if Engine.is_editor_hint():
+func _set_state(new_state: State) -> void:
+	state = new_state
+	if not is_node_ready() or Engine.is_editor_hint():
 		return
-	_prepare_next_throw()
-	var state: State = _get_state()
-	_set_walking(state == State.WALKING)
-	# The attack animations go on after the throw, so wait for them to end.
-	var is_attack_playing := animated_sprite_2d.animation in ATTACK_ANIMATIONS
-	_set_sprite_behavior_enabled(state in [State.IDLE, State.WALKING] and not is_attack_playing)
-	# Face where it walks, unless it walks mostly up or down.
-	if state == State.WALKING and absf(velocity.x) > velocity.length() * 0.2:
-		_face(velocity.x)
+	_set_walk_behavior_enabled(state == State.WALKING)
+	# The attack animations go on after the throw, so the sprite behavior waits for them to end.
+	_set_sprite_behavior_enabled(
+		state in [State.IDLE, State.WALKING]
+		and animated_sprite_2d.animation not in ATTACK_ANIMATIONS
+	)
+	if state == State.WALKING:
+		_face_walking_direction()
 
 
 ## Let the [CharacterSpriteBehavior] play the idle and walk sprite animations, or stop it so
@@ -228,20 +228,31 @@ func _set_sprite_behavior_enabled(enabled: bool) -> void:
 	)
 
 
+## Let the [ErraticWalkBehavior] move the enemy only while walking.
+func _set_walk_behavior_enabled(enabled: bool) -> void:
+	if not walk_behavior:
+		return
+	walk_behavior.process_mode = (
+		ProcessMode.PROCESS_MODE_INHERIT if enabled else ProcessMode.PROCESS_MODE_DISABLED
+	)
+	if not enabled:
+		velocity = Vector2.ZERO
+
+
+## Face where the [ErraticWalkBehavior] walks, unless it walks mostly up or down.
+func _face_walking_direction() -> void:
+	if state != State.WALKING:
+		return
+	var direction := walk_behavior.direction
+	if absf(direction.x) > direction.length() * 0.2:
+		_face(direction.x)
+
+
 ## Play the idle sound on the first frame of the idle sprite animation, each time it starts
 ## or loops, so it keeps in step with the frames.
 func _play_idle_sound() -> void:
-	if animated_sprite_2d.animation == &"idle" and not _is_defeated:
+	if animated_sprite_2d.animation == &"idle" and state != State.DEFEATED:
 		_idle_sound.play()
-
-
-## Let the [ErraticWalkBehavior] move the enemy only while walking.
-func _set_walking(walking: bool) -> void:
-	if not walk_behavior or walk_behavior.is_physics_processing() == walking:
-		return
-	walk_behavior.set_physics_process(walking)
-	if not walking:
-		velocity = Vector2.ZERO
 
 
 ## The timer ticks when the enemy throws, so the throws are [member throwing_period] apart
@@ -255,27 +266,49 @@ func _on_timeout() -> void:
 	_throw()
 
 
-## Start the anticipation before the next tick, so it ends when the enemy throws. If
-## "attack once" still plays then, the period is shorter than the whole attack: skip the
-## anticipation, and throw again on the tick.
-func _prepare_next_throw() -> void:
-	if not _has_started or _is_defeated or _is_next_throw_prepared or timer.is_stopped():
+## Plan the next throwing period, right after a throw: when to start the anticipation, so it
+## ends when the enemy throws, and when to walk.
+func _schedule_next_throw() -> void:
+	var anticipation_delay := timer.time_left - _get_anticipation_length()
+	if anticipation_delay > 0.0:
+		_anticipation_timer.start(anticipation_delay)
+	else:
+		_on_anticipation_timer_timeout()
+	_walk_timer.stop()
+	if not walk_behavior or is_zero_approx(walking_time):
 		return
-	if timer.time_left > _get_anticipation_length():
-		return
-	_is_next_throw_prepared = true
-	if _is_throwing():
+	var walk_delay := maxf(timer.wait_time - walking_time, 0.0) / 2
+	if is_zero_approx(walk_delay):
+		_on_walk_timer_timeout()
+	else:
+		_walk_timer.start(walk_delay)
+
+
+## Start the anticipation. If "attack once" still plays, the period is shorter than the whole
+## attack: skip the anticipation, and throw again on the tick.
+func _on_anticipation_timer_timeout() -> void:
+	# A level script may stop the timer to throw on its own.
+	if timer.is_stopped() or state == State.DEFEATED or _is_throwing():
 		return
 	_start_anticipation()
+
+
+## Start walking in the middle of the throwing period, and stop after [member walking_time].
+## The anticipation stops the walk, and then the enemy doesn't walk again until the next throw.
+func _on_walk_timer_timeout() -> void:
+	if state == State.WALKING:
+		state = State.IDLE
+	elif state == State.IDLE and not timer.is_stopped():
+		state = State.WALKING
+		_walk_timer.start(minf(walking_time, timer.wait_time))
 
 
 ## Start an attack with the "attack anticipation" sprite animation.
 func _start_anticipation() -> void:
 	if not is_instance_valid(_player):
 		return
-	_is_attacking = true
 	_turn_to(_player)
-	_set_sprite_behavior_enabled(false)
+	state = State.ATTACKING
 	_attack_sound.play()
 	_play_attack_animation(&"attack anticipation")
 
@@ -318,16 +351,15 @@ func _is_throwing() -> bool:
 
 ## Throw, and play "attack once" from its first frame. The first throw starts the timer.
 func _throw() -> void:
-	if _is_defeated:
+	if state == State.DEFEATED:
 		return
-	_is_attacking = true
-	_is_next_throw_prepared = false
-	_set_sprite_behavior_enabled(false)
+	state = State.ATTACKING
 	_play_attack_animation(&"attack once")
 	animated_sprite_2d.set_frame_and_progress(0, 0.0)
 	shoot_projectile()
 	if timer.is_stopped():
 		timer.start()
+	_schedule_next_throw()
 
 
 ## Play [param animation_name] of the sprite, or go on with the attack right away if it has
@@ -344,7 +376,7 @@ func _play_attack_animation(animation_name: StringName) -> void:
 ## anticipation, throw. After the next ones, wait for the tick of the timer to throw, holding
 ## the last frame. After "attack once", go back to idle.
 func _on_attack_animation_ended(animation_name: StringName) -> void:
-	if _is_defeated:
+	if state == State.DEFEATED:
 		return
 	match animation_name:
 		&"attack anticipation":
@@ -354,7 +386,8 @@ func _on_attack_animation_ended(animation_name: StringName) -> void:
 				animated_sprite_2d.pause()
 		&"attack once":
 			# Leave the attack animations, so the CharacterSpriteBehavior takes over.
-			animated_sprite_2d.play(&"idle" if velocity.is_zero_approx() else &"walk")
+			animated_sprite_2d.play(&"walk" if state == State.WALKING else &"idle")
+			_set_sprite_behavior_enabled(state in [State.IDLE, State.WALKING])
 
 
 func _on_sprite_animation_finished() -> void:
@@ -369,7 +402,7 @@ func _on_sprite_animation_looped() -> void:
 
 func shoot_projectile() -> void:
 	if shoot_projectile_at(_player):
-		_is_attacking = false
+		state = State.IDLE
 
 
 func shoot_projectile_at(target: Node2D) -> bool:
@@ -391,7 +424,7 @@ func _setup_throw_behavior() -> void:
 
 
 func _on_got_hit(body: Node2D) -> void:
-	if body is Projectile and not body.can_hit_enemy and not _is_defeated:
+	if body is Projectile and not body.can_hit_enemy and state != State.DEFEATED:
 		return
 	body.queue_free()
 	got_hit_animation.play(&"got hit")
@@ -419,8 +452,9 @@ func start() -> void:
 ## Play the "defeated" sprite animation and then remove the enemy from the scene.
 func remove() -> void:
 	timer.stop()
-	_is_defeated = true
-	_set_sprite_behavior_enabled(false)
+	_anticipation_timer.stop()
+	_walk_timer.stop()
+	state = State.DEFEATED
 	await _play_defeated_animation()
 	queue_free()
 

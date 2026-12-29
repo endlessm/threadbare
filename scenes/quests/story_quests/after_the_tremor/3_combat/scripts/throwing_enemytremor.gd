@@ -15,8 +15,7 @@ func _ready():
 	super._ready()
 
 
-func _process(delta):
-	super._process(delta)
+func _process(_delta):
 	_check_phase()
 
 func _check_phase():
