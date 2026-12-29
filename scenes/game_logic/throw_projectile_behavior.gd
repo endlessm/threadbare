@@ -45,7 +45,7 @@ const GROUP := &"throw_projectile_behaviors"
 	set = _set_projectile_scene
 
 ## The speed, duration and other properties of each [Projectile] thrown. If it's not set,
-## the projectiles get the defaults of [ProjectileProperties].
+## the projectiles keep the [member Projectile.properties] of their scene.
 @export var projectile_properties: ProjectileProperties
 
 ## The target to aim the throw. It can be left unset when calling [method throw_at] instead.
@@ -148,6 +148,5 @@ func throw_at(throw_target: Node2D) -> Projectile:
 func _setup_projectile(projectile: Projectile, direction: Vector2, throw_target: Node2D) -> void:
 	# The projectile applies its impulse when it's ready, from its direction and speed.
 	projectile.direction = direction
-	if not projectile_properties:
-		projectile_properties = ProjectileProperties.new()
-	projectile_properties.apply_to(projectile, throw_target)
+	if projectile_properties:
+		projectile_properties.apply_to(projectile, throw_target)

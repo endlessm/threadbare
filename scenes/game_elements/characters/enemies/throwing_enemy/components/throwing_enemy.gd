@@ -95,7 +95,7 @@ const DEFAULT_SPRITE_FRAME: SpriteFrames = preload("uid://deosvk5k4su5f")
 
 ## The speed, duration and other properties of each projectile thrown. With
 ## [member ProjectileProperties.follows_target], the projectile follows the player. If it's not
-## set, the projectiles get the defaults of [ProjectileProperties].
+## set, the projectiles keep the [member Projectile.properties] of their scene.
 @export var projectile_properties: ProjectileProperties:
 	set(new_value):
 		projectile_properties = new_value

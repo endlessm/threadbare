@@ -9,7 +9,7 @@ extends Node2D
 ## When a projectile enters the area, it's slowed down with [code]slow_down(true)[/code], and when
 ## it leaves, it speeds back up with [code]slow_down(false)[/code]. Any body with a
 ## [code]slow_down()[/code] method can be slowed down, see [method Projectile.slow_down]. How much
-## and how fast a projectile slows down is set in the projectile.
+## and how fast a projectile slows down is set in its [member Projectile.properties].
 ## [br][br]
 ## The area is shown with a [DashedCircle], which gets the same [member radius]. Set its look in
 ## the scene.

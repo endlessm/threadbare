@@ -47,35 +47,19 @@ const HIT_METHOD := &"got_hit_by_projectile"
 
 @export_group("Movement")
 
-## The speed of the initial impulse and the bouncing impulse.
-@export_range(10., 100., 5., "or_greater", "or_less", "suffix:m/s") var speed: float = 30.0
-
-## The speed after the projectile gets hit.
-@export_range(10., 100., 5., "or_greater", "or_less", "suffix:m/s") var hit_speed: float = 100.0
-
-## The fraction of [member speed] that the projectile moves at while slowed down, see
-## [method slow_down]. Also after being repelled, so it's never relative to [member hit_speed].
-@export_range(0.0, 1.0, 0.05) var slowdown_factor: float = 0.1
-
-## How fast the projectile speeds up to its current speed: [member speed], [member hit_speed], or
-## [member speed] multiplied by [member slowdown_factor] while slowed down. For example, after
-## [code]slow_down(false)[/code].
-@export_range(10, 4000, 10, "or_greater", "suffix:px/s²") var speed_step: float = 400.0
-
-## How fast the projectile slows down to its current speed, when it's faster. For example, after
-## [code]slow_down(true)[/code].
-@export_range(10, 4000, 10, "or_greater", "suffix:px/s²") var slowdown_step: float = 400.0
+## How the projectile moves and how long it lives. A thrower, like a [ThrowProjectileBehavior],
+## can replace them with its own. If it's not set, the projectile gets the defaults of
+## [ProjectileProperties].
+@export var properties: ProjectileProperties
 
 ## The initial direction.
 @export var direction: Vector2 = Vector2(0, -1):
 	set = _set_direction
 
-## The life span of the projectile.
-@export_range(0., 10., 0.1, "or_greater", "suffix:s") var duration: float = 5.0
-
 ## If set, the projectile will constantly adjust itself to target this node. It will still start
 ## moving in the initial [member direction]. It stops following it once repelled, so it goes in
-## the exact direction it was repelled.
+## the exact direction it was repelled. Throwers set it when their
+## [member ProjectileProperties.follows_target] is on.
 @export var node_to_follow: Node2D = null
 
 @export_group("FXs")
@@ -147,6 +131,8 @@ func _set_can_hit_enemy(new_can_hit_enemy: bool) -> void:
 
 
 func _ready() -> void:
+	if not properties:
+		properties = ProjectileProperties.new()
 	body_entered.connect(_on_body_entered)
 
 	if trail_fx_scene:
@@ -155,16 +141,16 @@ func _ready() -> void:
 
 	_set_color(color)
 
-	duration_timer.wait_time = duration
+	duration_timer.wait_time = properties.duration
 	duration_timer.start()
-	var impulse: Vector2 = direction * speed
+	var impulse: Vector2 = direction * properties.speed
 	apply_impulse(impulse)
 
 	if blink_animation_player:
 		_dissapear_timer = Timer.new()
 		# If the dissapear duration is equal or greater than the duration, start blinking
 		# almost immediately.
-		if dissapear_duration >= duration:
+		if dissapear_duration >= properties.duration:
 			_dissapear_timer.wait_time = 0.1
 		else:
 			_dissapear_timer.wait_time = dissapear_duration
@@ -183,7 +169,7 @@ func _physics_process(delta: float) -> void:
 		var direction_to_target: Vector2 = global_position.direction_to(
 			node_to_follow.global_position
 		)
-		var force: Vector2 = direction_to_target * speed
+		var force: Vector2 = direction_to_target * properties.speed
 		constant_force = force
 
 	# The impulses of _ready() and got_repelled() are only applied in the next physics step. Until
@@ -194,27 +180,32 @@ func _physics_process(delta: float) -> void:
 	# Keep the direction, which changes with bounces and the force above, and move the speed
 	# toward the current one.
 	var target_speed := _get_target_speed()
-	var step := slowdown_step if linear_velocity.length() > target_speed else speed_step
+	var step := (
+		properties.slowdown_step
+		if linear_velocity.length() > target_speed
+		else properties.speed_step
+	)
 	var current_speed := move_toward(linear_velocity.length(), target_speed, step * delta)
 	linear_velocity = linear_velocity.normalized() * current_speed
 
 
-## The speed to move at: [member speed] multiplied by [member slowdown_factor] while slowed
-## down, [member hit_speed] after being repelled, otherwise [member speed].
+## The speed to move at, from the [member properties]: the speed multiplied by the slowdown
+## factor while slowed down, the hit speed after being repelled, otherwise the speed.
 func _get_target_speed() -> float:
-	var target_speed := speed
+	var target_speed := properties.speed
 	if _is_slowed:
-		target_speed = speed * slowdown_factor
+		target_speed = properties.speed * properties.slowdown_factor
 	elif _is_repelled:
-		target_speed = hit_speed
+		target_speed = properties.hit_speed
 	# The speeds are applied as impulses (see _ready() and got_repelled()), so the projectile
 	# moves at the speed divided by its mass.
 	return target_speed / mass
 
 
-## Slow down the projectile to [member slowdown_factor] of [member speed], by
-## [member slowdown_step], if [param slowed] is true. Otherwise, speed it back up, by
-## [member speed_step]. Being repelled also speeds it back up.
+## Slow down the projectile to [member ProjectileProperties.slowdown_factor] of its speed, by
+## [member ProjectileProperties.slowdown_step], if [param slowed] is true. Otherwise, speed it
+## back up, by [member ProjectileProperties.speed_step]. Being repelled also speeds it back up.
+## The values come from the [member properties].
 func slow_down(slowed: bool) -> void:
 	_is_slowed = slowed
 
@@ -251,7 +242,7 @@ func got_repelled(repel_direction: Vector2) -> void:
 	# The force stays applied until changed, so remove the homing force.
 	constant_force = Vector2.ZERO
 	_on_projectile_hit()
-	var hit_vector: Vector2 = repel_direction * hit_speed
+	var hit_vector: Vector2 = repel_direction * properties.hit_speed
 	hit_sound.play()
 	animated_sprite_2d.speed_scale = 2
 	if _trail_particles:
@@ -283,7 +274,7 @@ func remove() -> void:
 
 func _on_blink_timer_timeout() -> void:
 	var animation_duration := blink_animation_player.get_animation(&"blink").length
-	var real_duration := duration - _dissapear_timer.wait_time
+	var real_duration := properties.duration - _dissapear_timer.wait_time
 	var blink_effect_time := (animation_duration / real_duration) * blink_times
 	blink_animation_player.play(&"blink", -1, blink_effect_time)
 

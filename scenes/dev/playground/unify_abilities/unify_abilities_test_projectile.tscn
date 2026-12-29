@@ -6,6 +6,7 @@
 [ext_resource type="PackedScene" uid="uid://bgce3qns72g3m" path="res://scenes/game_elements/fx/liquid_trail.tscn" id="4_kxf4x"]
 [ext_resource type="SpriteFrames" uid="uid://bhamin2pby7tq" path="res://scenes/game_elements/props/projectile/components/inkblob_spriteframes.tres" id="5_tb5uj"]
 [ext_resource type="AudioStream" uid="uid://7jlv4wqpihl7" path="res://scenes/game_elements/props/projectile/components/blob_hit.wav" id="6_lff8h"]
+[ext_resource type="Script" uid="uid://lvyxsu2va53a" path="res://scenes/game_elements/props/projectile/components/projectile_properties.gd" id="projectile_properties_k3m8q"]
 
 [sub_resource type="PhysicsMaterial" id="PhysicsMaterial_tbgi4"]
 friction = 0.0
@@ -13,6 +14,11 @@ bounce = 1.0
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_o6xl0"]
 size = Vector2(44, 44)
+
+[sub_resource type="Resource" id="ProjectileProperties_x4b2v"]
+script = ExtResource("projectile_properties_k3m8q")
+hit_speed = 40.0
+duration = 30.0
 
 [node name="InkBlobProjectile" type="RigidBody2D" unique_id=1611529190 groups=["projectiles"]]
 collision_layer = 256
@@ -25,8 +31,7 @@ continuous_cd = 2
 contact_monitor = true
 max_contacts_reported = 1
 script = ExtResource("1_6uc4b")
-hit_speed = 40.0
-duration = 30.0
+properties = SubResource("ProjectileProperties_x4b2v")
 small_fx_scene = ExtResource("2_3cevt")
 big_fx_scene = ExtResource("3_vc4n7")
 trail_fx_scene = ExtResource("4_kxf4x")
