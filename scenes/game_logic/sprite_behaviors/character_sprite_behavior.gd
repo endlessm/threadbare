@@ -19,6 +19,10 @@ extends BaseSpriteBehavior
 ## Use this when using more advanced animation through an AnimationPlayer node.
 @export var play_animations: bool = true
 
+## Whether to flip the sprite horizontally according to the velocity of [member character].
+## Turn it off when the character flips in another way, for example with its whole transform.
+@export var flip_sprite: bool = true
+
 var _previous_character_velocity: Vector2
 var _is_character_running: bool = false
 
@@ -42,7 +46,7 @@ func _process(delta: float) -> void:
 	if play_animations:
 		_process_animations(delta)
 
-	if not is_zero_approx(character.velocity.x):
+	if flip_sprite and not is_zero_approx(character.velocity.x):
 		sprite.flip_h = character.velocity.x < 0
 
 

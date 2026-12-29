@@ -100,7 +100,10 @@ var tween_musica: Tween
 
 func _ready() -> void:
 	if is_instance_valid(elian):
-		elian.set("projectile_duration", DURACION_ORBE_DE_ELIAN)
+		var propiedades: ProjectileProperties = elian.get("projectile_properties")
+		propiedades = propiedades.duplicate() if propiedades else ProjectileProperties.new()
+		propiedades.duration = DURACION_ORBE_DE_ELIAN
+		elian.set("projectile_properties", propiedades)
 	_dejar_pasar_proyectiles_por_los_puentes()
 
 

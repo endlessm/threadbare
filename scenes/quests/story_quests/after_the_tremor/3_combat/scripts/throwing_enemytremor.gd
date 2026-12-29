@@ -15,8 +15,7 @@ func _ready():
 	super._ready()
 
 
-func _process(delta):
-	super._process(delta)
+func _process(_delta):
 	_check_phase()
 
 func _check_phase():
@@ -58,8 +57,6 @@ func shoot_projectile() -> void:
 				_attack_both()
 			else:
 				_attack_random()
-
-	_set_target_position()
 
 
 func _attack_random() -> void:

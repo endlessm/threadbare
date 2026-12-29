@@ -34,6 +34,11 @@ const LOCKED_COLOR := Color(0.5, 0.5, 0.5, 1)
 ## Projectiles with this label fill the barrel.
 @export var label: String = "???"
 
+## Optional scene to throw for this barrel. In a [FillGameLogic] game, when a thrower throws a
+## projectile with the [member label] of this barrel, it throws this scene instead of its own.
+## For example, a fish for each fishbowl.
+@export var projectile_scene: PackedScene
+
 ## Optional color to tint the barrel.
 @export var color: Color:
 	set = _set_color
@@ -115,6 +120,16 @@ func _update_glow() -> void:
 
 ## Increment the amount and play an animation. If completed, also play the completed
 ## animation and remove this barrel from the current scene.
+## Fill the barrel if [param projectile] hits the [member hit_box] with the [member label] of
+## the barrel, and remove the projectile. Projectiles with other labels bounce, and so do the
+## ones that hit the body of the barrel, outside of the hit box.
+func got_hit_by_projectile(projectile: Projectile, body: Node2D) -> void:
+	if body != hit_box or projectile.label != label:
+		return
+	increment()
+	projectile.queue_free()
+
+
 func increment(by: int = 1) -> void:
 	if is_locked:
 		return

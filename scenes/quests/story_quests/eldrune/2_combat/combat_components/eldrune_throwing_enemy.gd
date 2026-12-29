@@ -32,5 +32,4 @@ func shake() -> void:
 
 ## Returns true if enemy can shake (not attacking or defeated)
 func _can_shake() -> bool:
-	var current_state := _get_state()
-	return current_state != State.ATTACKING and current_state != State.DEFEATED
+	return state != State.ATTACKING and state != State.DEFEATED

@@ -18,14 +18,6 @@ func _ready() -> void:
 		await DialogueManager.dialogue_ended
 	start()
 
-func _update_allowed_colors() -> void:
-	var allowed_labels: Array[String] = []
-	var color_per_label: Dictionary[String, Color]
-	for enemy: ThrowingEnemy in get_tree().get_nodes_in_group("throwing_enemy"):
-		enemy.allowed_labels = allowed_labels
-		enemy.color_per_label = color_per_label
-
-
 func _on_enemy_defeated() -> void:
 	enemies_left -= 1
 	if enemies_left <= 0:

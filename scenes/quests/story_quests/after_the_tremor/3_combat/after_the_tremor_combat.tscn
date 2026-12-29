@@ -26,6 +26,12 @@
 [ext_resource type="AudioStream" uid="uid://sbiee65fj5qw" path="res://scenes/quests/story_quests/after_the_tremor/music/minijuego3.ogg" id="21_ilkny"]
 [ext_resource type="Script" uid="uid://d31cxd03praji" path="res://scenes/quests/story_quests/after_the_tremor/3_combat/scripts/MusicFix.gd" id="22_ilkny"]
 [ext_resource type="AudioStream" uid="uid://bnnmm5oppg6nr" path="res://scenes/quests/story_quests/after_the_tremor/music/sounds/defeat.wav" id="23_ilkny"]
+[ext_resource type="Script" uid="uid://lvyxsu2va53a" path="res://scenes/game_elements/props/projectile/components/projectile_properties.gd" id="projectile_properties_0qv2v"]
+
+[sub_resource type="Resource" id="ProjectileProperties_rri0j"]
+script = ExtResource("projectile_properties_0qv2v")
+speed = 90.0
+duration = 1.0
 
 [sub_resource type="CapsuleShape2D" id="CapsuleShape2D_pp1gq"]
 
@@ -470,9 +476,7 @@ health_barrel = NodePath("../BossHealth")
 distance = 8.0
 throwing_period = 0.7
 sprite_frames = ExtResource("7_f4d1w")
-projectile_speed = 90.0
-projectile_duration = 1.0
-walking_range = 0.0
+projectile_properties = SubResource("ProjectileProperties_rri0j")
 
 [node name="AnimatedSprite2D" parent="Boss" index="0" unique_id=1865971466]
 z_index = 1
@@ -480,7 +484,7 @@ position = Vector2(-3, -66)
 scale = Vector2(4.3, 4.3)
 sprite_frames = ExtResource("7_f4d1w")
 
-[node name="ProjectileMarker" parent="Boss" index="3" unique_id=60650531]
+[node name="ThrowProjectileBehavior" parent="Boss" index="3" unique_id=1679898112]
 position = Vector2(0, 86)
 
 [node name="HitBox" parent="Boss" index="4" unique_id=1709759726]
