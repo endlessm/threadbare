@@ -8,12 +8,13 @@ extends BaseCharacterBehavior
 ## Make the character walk along a path.
 ##
 ## If the path is closed the character walks in circles. If not, they walk back and forth turning
-## around in endings.
+## around in endings. The path can cross or overlap itself.
 ## [br][br]
 ## If the character gets stuck while walking the path, they turn around, unless
 ## [member turn_around] has been disabled.
 
 ## Emitted when [member character] reaches the ending of the path.
+## If [member turn_around] is disabled, the character stands still there.
 signal ending_reached
 
 ## Emitted when [member is_stuck] changes.
@@ -27,6 +28,9 @@ signal direction_changed
 ## If the path is not closed, both endings are considered pointy so this signal will also
 ## emit in them.
 signal pointy_path_reached
+
+# If the character is farther than this from where its last step left it, something moved it.
+const _MOVED_AWAY_DISTANCE := 10.0
 
 ## Parameters controlling the speed at which this character walks. If unset, the default values of
 ## [CharacterSpeeds] are used.
@@ -60,8 +64,25 @@ var is_path_closed: bool
 var is_stuck: bool:
 	set = _set_is_stuck
 
-# Offset of each pointy point in the path.
-var _pointy_offsets: Array[float]
+# The points of the path, close enough to walk in straight lines between them. If the path is
+# closed, the last point is not repeated.
+var _points: PackedVector2Array
+
+# Indexes of the pointy points in _points.
+var _pointy_indexes: Array[int]
+
+# Index of the first point of the segment where the character is. The segment ends in the next
+# point.
+var _segment: int = 0
+
+# Whether the character is walking back to the path, because something moved it away.
+var _is_returning: bool = false
+
+# Where the last step left the character.
+var _last_position: Vector2
+
+# Whether the character is standing still at the ending of the path.
+var _is_at_ending: bool = false
 
 
 func _set_walking_path(new_walking_path: Path2D) -> void:
@@ -74,9 +95,14 @@ func _set_walking_path(new_walking_path: Path2D) -> void:
 		var initial_position_local := walking_path.curve.get_point_position(0)
 		initial_position = walking_path.to_global(initial_position_local)
 		character.global_position = initial_position
+		_last_position = initial_position
+		_is_returning = false
+		is_stuck = false
 		is_path_closed = _is_path_closed()
-		_setup_pointy_offsets()
-		set_physics_process(true)
+		_setup_points()
+		_segment = 0
+		_is_at_ending = false
+		set_physics_process(_points.size() > 1)
 	else:
 		set_physics_process(false)
 
@@ -113,74 +139,101 @@ func _ready() -> void:
 	_set_walking_path(walking_path)
 
 
-## Return a valid offset within the walking path curve.
-## If the path is closed, go in circles when crossing the initial position (offset zero).
-## If the path is open, clamp to the path length.
-func _get_next_offset(offset: float, delta_pixels: float) -> float:
-	if is_path_closed:
-		return fposmod(offset + delta_pixels, walking_path.curve.get_baked_length())
-	return clampf(offset + delta_pixels, 0, walking_path.curve.get_baked_length())
-
-
-## Return a potentially invalid offset for testing purposes.
-## It will be invalid (less than zero or bigger than the curve length) if
-## considering the current direction, going from offset to new offset
-## has crossed the initial position (offset zero).
-func _get_test_offset(offset: float, new_offset: float) -> float:
-	if is_path_closed and new_offset * direction < offset:
-		# Has crossed initial_position (offset zero)
-		return new_offset * direction + walking_path.curve.get_baked_length()
-	return new_offset
-
-
 func _physics_process(delta: float) -> void:
-	var offset := get_closest_offset_to_character()
-	var delta_pixels := speeds.walk_speed * delta * direction
-	var next_offset := _get_next_offset(offset, delta_pixels)
+	var step := speeds.walk_speed * delta
+	var is_pointy := false
+	var is_ending := false
+	var target_position: Vector2
 
-	# A point in the curve that is relative to the point in which the character is,
-	# in the given direction, and at a distance that depends on the character walk
-	# speed.
-	var target_position_local := walking_path.curve.sample_baked(next_offset)
-	var target_position := walking_path.to_global(target_position_local)
+	if character.global_position.distance_to(_last_position) > _MOVED_AWAY_DISTANCE:
+		_is_returning = true
+		_segment = _find_closest_segment()
 
-	# Use the target position above to actually move the character in its direction:
+	if _is_returning:
+		# Walk back to the closest part of the path.
+		target_position = _get_closest_position(_segment)
+		_is_returning = character.global_position.distance_to(target_position) > step
+	else:
+		# Find where a step along the path leads, going past the points that are closer than that.
+		var step_position := character.global_position
+		var remaining := step
+		for _index in _points.size():
+			var point_index := _get_next_point_index()
+			target_position = walking_path.to_global(_points[point_index])
+			var distance := step_position.distance_to(target_position)
+			if distance > remaining:
+				target_position = step_position.move_toward(target_position, remaining)
+				break
+			if point_index in _pointy_indexes:
+				if is_pointy:
+					# Leave it for the next step, to tell about each one.
+					break
+				is_pointy = true
+			is_ending = _is_ending(point_index)
+			if is_ending:
+				break
+			remaining -= distance
+			step_position = target_position
+			_segment = posmod(_segment + direction, _points.size())
+
+	if is_ending and _is_at_ending:
+		character.velocity = Vector2.ZERO
+		character.move_and_slide()
+		return
+	_is_at_ending = false
+
 	character.velocity = character.global_position.direction_to(target_position) * speeds.walk_speed
+	if is_ending and not turn_around:
+		# Stop exactly at the ending.
+		character.velocity = (target_position - character.global_position) / delta
 	var collided := character.move_and_slide()
+	_last_position = character.global_position
 
 	is_stuck = collided and character.is_on_wall() and speeds.is_stuck(character)
+	if is_stuck:
+		_is_returning = false
 	if is_stuck and turn_around:
 		direction *= -1
 		return
 
-	if not is_path_closed:
-		# Turn around in endings:
-		if next_offset == walking_path.curve.get_baked_length() or next_offset == 0.0:
-			ending_reached.emit()
-			if turn_around:
-				direction *= -1
-				return
+	if is_pointy:
+		pointy_path_reached.emit()
+	if is_ending:
+		_is_at_ending = not turn_around
+		ending_reached.emit()
+		if turn_around:
+			direction *= -1
 
-	var new_offset := get_closest_offset_to_character()
-	var test_offset := _get_test_offset(offset, new_offset)
 
-	# Check if any pointy point is between the closest offset and the new offset,
-	# and emit a signal if so.
-	for idx in range(_pointy_offsets.size()):
-		var pointy_offset := _pointy_offsets[idx]
+## Return the index of the point where the character is going.
+func _get_next_point_index() -> int:
+	return (_segment + 1) % _points.size() if direction == 1 else _segment
 
-		if direction == 1:
-			if offset > pointy_offset:
-				continue
-			if pointy_offset <= test_offset:
-				pointy_path_reached.emit()
-				break
-		elif direction == -1:
-			if pointy_offset < test_offset:
-				continue
-			if offset >= pointy_offset:
-				pointy_path_reached.emit()
-				break
+
+## Return true if the path ends in the point, considering the current direction.
+func _is_ending(point_index: int) -> bool:
+	return not is_path_closed and point_index == (_points.size() - 1 if direction == 1 else 0)
+
+
+## Return the position in a segment of the path that is closest to the character.
+func _get_closest_position(segment: int) -> Vector2:
+	return Geometry2D.get_closest_point_to_segment(
+		character.global_position,
+		walking_path.to_global(_points[segment]),
+		walking_path.to_global(_points[(segment + 1) % _points.size()]),
+	)
+
+
+## Return the segment of the path that is closest to the character.
+func _find_closest_segment() -> int:
+	var closest_segment := 0
+	var closest_distance := INF
+	for segment in _points.size() if is_path_closed else _points.size() - 1:
+		var distance := character.global_position.distance_to(_get_closest_position(segment))
+		if distance < closest_distance:
+			closest_distance = distance
+			closest_segment = segment
+	return closest_segment
 
 
 ## Return the distance in pixels along the curve
@@ -195,34 +248,35 @@ func _is_curve_smooth(point_in: Vector2, point_out: Vector2) -> bool:
 	return (point_in or point_out) and abs(point_in.cross(point_out)) <= path_continuous_tolerance
 
 
-func _setup_pointy_offsets() -> void:
-	var add_endings := (
-		not is_path_closed
-		or not _is_curve_smooth(
-			walking_path.curve.get_point_in(walking_path.curve.point_count - 1),
-			walking_path.curve.get_point_out(0),
-		)
-	)
+func _setup_points() -> void:
+	var curve := walking_path.curve
+	_points = curve.tessellate()
+	_pointy_indexes.clear()
 
-	for idx in range(walking_path.curve.point_count):
-		var point_position := walking_path.curve.get_point_position(idx)
-		if idx == 0:
-			if not add_endings:
-				continue
-			_pointy_offsets.append(walking_path.curve.get_closest_offset(point_position))
-		elif idx == walking_path.curve.point_count - 1:
-			if not add_endings:
-				continue
-			# This especial case is because get_closest_offset() returns zero for the last point.
-			_pointy_offsets.append(walking_path.curve.get_baked_length())
-		else:
-			var p_in := walking_path.curve.get_point_in(idx)
-			var p_out := walking_path.curve.get_point_out(idx)
-			if _is_curve_smooth(p_in, p_out):
-				# The curve is smooth (not pointy) in this point:
-				continue
-			else:
-				_pointy_offsets.append(walking_path.curve.get_closest_offset(point_position))
+	# The points of the curve are also in the tessellated points, in the same order.
+	var curve_index := 0
+	for index in _points.size():
+		if curve_index == curve.point_count:
+			break
+		if not _points[index].is_equal_approx(curve.get_point_position(curve_index)):
+			continue
+		if _is_pointy(curve_index):
+			_pointy_indexes.append(index)
+		curve_index += 1
+
+	if is_path_closed:
+		_points.remove_at(_points.size() - 1)
+
+
+func _is_pointy(curve_index: int) -> bool:
+	var curve := walking_path.curve
+	var last_index := curve.point_count - 1
+	if curve_index in [0, last_index]:
+		return (
+			not is_path_closed
+			or not _is_curve_smooth(curve.get_point_in(last_index), curve.get_point_out(0))
+		)
+	return not _is_curve_smooth(curve.get_point_in(curve_index), curve.get_point_out(curve_index))
 
 
 ## Return true if the end of the path is the same point as the beginning.
