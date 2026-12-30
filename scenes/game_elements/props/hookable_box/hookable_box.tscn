@@ -19,6 +19,9 @@ size = Vector2(96, 160)
 [sub_resource type="OccluderPolygon2D" id="OccluderPolygon2D_34j61"]
 polygon = PackedVector2Array(-32, 32, 32, 32, 32, -64, -32, -64)
 
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_34j61"]
+size = Vector2(60, 117)
+
 [node name="HookableBox" type="AnimatableBody2D" unique_id=1805651676]
 editor_description = "A hookable box that moves in a fixed grid.
 
@@ -70,3 +73,13 @@ position = Vector2(0, -96)
 
 [node name="LightOccluder2D" type="LightOccluder2D" parent="." unique_id=1375993843]
 occluder = SubResource("OccluderPolygon2D_34j61")
+
+[node name="SightOcclussion" type="StaticBody2D" parent="." unique_id=865157685]
+unique_name_in_owner = true
+collision_layer = 8
+collision_mask = 0
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="SightOcclussion" unique_id=1025932659]
+position = Vector2(0, -31.5)
+shape = SubResource("RectangleShape2D_34j61")
+debug_color = Color(0.972549, 0, 0.44313726, 0)

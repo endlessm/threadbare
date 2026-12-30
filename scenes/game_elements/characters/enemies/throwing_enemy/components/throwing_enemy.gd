@@ -17,7 +17,7 @@ extends CharacterBody2D
 enum State {
 	## Standing still between throws, or before starting.
 	IDLE,
-	## Walking with the [ErraticWalkBehavior], in the middle of the throwing period.
+	## Walking with the [member ThrowingEnemy.walk_behavior], in the middle of the throwing period.
 	WALKING,
 	## Playing the attack anticipation, until throwing.
 	ATTACKING,
@@ -67,13 +67,16 @@ const DEFAULT_SPRITE_FRAME: SpriteFrames = preload("uid://deosvk5k4su5f")
 ## to call [method start].
 @export var autostart: bool = false
 
-@export_group("Walking", "walking")
+@export_group("Walking")
 
-## If this is not zero, the enemy walks this amount of time between throws, with its
-## [ErraticWalkBehavior]. If it is bigger than [member throwing_period], the enemy walks all
-## the time. Change the speed and the turns in the [ErraticWalkBehavior], and limit where the
-## enemy walks with walls or bodies in the npcs_limit physics layer.
-@export_range(0., 10., 0.1, "or_greater", "suffix:s") var walking_time: float = 0.0
+## The behavior that walks the enemy between throws. It can be any walk behavior that is a child
+## of the enemy, for example an [ErraticWalkBehavior]. Without one, the enemy stands still. Limit
+## where the enemy walks with walls or bodies in the npcs_limit physics layer.
+@export var walk_behavior: BaseCharacterBehavior
+
+## How long the enemy walks between throws, if it has a [member walk_behavior]. If it is bigger
+## than [member throwing_period], the enemy walks all the time.
+@export_range(0.1, 10., 0.1, "or_greater", "suffix:s") var walking_time: float = 2.0
 
 @export_group("Visuals")
 
@@ -124,7 +127,6 @@ var _walk_timer: Timer
 
 @onready var timer: Timer = %Timer
 @onready var throw_behavior: ThrowProjectileBehavior = %ThrowProjectileBehavior
-@onready var walk_behavior: ErraticWalkBehavior = get_node_or_null("%ErraticWalkBehavior")
 @onready var hit_box: Area2D = %HitBox
 @onready var animated_sprite_2d: AnimatedSprite2D = %AnimatedSprite2D
 @onready var sprite_behavior: CharacterSpriteBehavior = %CharacterSpriteBehavior
@@ -186,8 +188,6 @@ func _ready() -> void:
 	animated_sprite_2d.animation_looped.connect(_play_idle_sound)
 	if animated_sprite_2d.is_playing():
 		_play_idle_sound()
-	if walk_behavior:
-		walk_behavior.direction_changed.connect(_face_walking_direction)
 	_set_state(state)
 	_player = get_tree().get_first_node_in_group("player") as Node2D
 	if is_instance_valid(_player):
@@ -206,18 +206,21 @@ func _add_one_shot_timer(on_timeout: Callable) -> Timer:
 	return one_shot_timer
 
 
+func _process(_delta: float) -> void:
+	if state == State.WALKING:
+		_face_walking_direction()
+
+
 func _set_state(new_state: State) -> void:
 	state = new_state
 	if not is_node_ready() or Engine.is_editor_hint():
 		return
-	_set_walk_behavior_enabled(state == State.WALKING)
+	_update_walk_behaviors()
 	# The attack animations go on after the throw, so the sprite behavior waits for them to end.
 	_set_sprite_behavior_enabled(
 		state in [State.IDLE, State.WALKING]
 		and animated_sprite_2d.animation not in ATTACK_ANIMATIONS
 	)
-	if state == State.WALKING:
-		_face_walking_direction()
 
 
 ## Let the [CharacterSpriteBehavior] play the idle and walk sprite animations, or stop it so
@@ -228,24 +231,25 @@ func _set_sprite_behavior_enabled(enabled: bool) -> void:
 	)
 
 
-## Let the [ErraticWalkBehavior] move the enemy only while walking.
-func _set_walk_behavior_enabled(enabled: bool) -> void:
-	if not walk_behavior:
-		return
-	walk_behavior.process_mode = (
-		ProcessMode.PROCESS_MODE_INHERIT if enabled else ProcessMode.PROCESS_MODE_DISABLED
-	)
-	if not enabled:
+## Let the [member walk_behavior] move the enemy only while walking. Any other walk behavior is
+## turned off.
+func _update_walk_behaviors() -> void:
+	var is_walking := state == State.WALKING
+	for child in get_children():
+		if child is BaseCharacterBehavior:
+			child.process_mode = (
+				ProcessMode.PROCESS_MODE_INHERIT
+				if is_walking and child == walk_behavior
+				else ProcessMode.PROCESS_MODE_DISABLED
+			)
+	if walk_behavior and not is_walking:
 		velocity = Vector2.ZERO
 
 
-## Face where the [ErraticWalkBehavior] walks, unless it walks mostly up or down.
+## Face where the enemy walks, unless it walks mostly up or down.
 func _face_walking_direction() -> void:
-	if state != State.WALKING:
-		return
-	var direction := walk_behavior.direction
-	if absf(direction.x) > direction.length() * 0.2:
-		_face(direction.x)
+	if absf(velocity.x) > velocity.length() * 0.2:
+		_face(velocity.x)
 
 
 ## Play the idle sound on the first frame of the idle sprite animation, each time it starts
@@ -275,7 +279,7 @@ func _schedule_next_throw() -> void:
 	else:
 		_on_anticipation_timer_timeout()
 	_walk_timer.stop()
-	if not walk_behavior or is_zero_approx(walking_time):
+	if not walk_behavior:
 		return
 	var walk_delay := maxf(timer.wait_time - walking_time, 0.0) / 2
 	if is_zero_approx(walk_delay):

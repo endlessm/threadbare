@@ -8,7 +8,6 @@ const AyudasDeEscena = preload("ayudas_de_escena.gd")
 
 const SHADER: Shader = preload("../shaders/pesadilla.gdshader")
 const GRUPO_SOMBRAS: StringName = &"guard_enemy"
-const ESTADOS_EN_LA_MIRA: Array[int] = [Guard.State.DETECTING, Guard.State.ALERTED]
 ## La amenaza se mide así de seguido: la oscuridad tarda más que esto en cambiar de todos modos.
 const SEGUNDOS_ENTRE_MEDIDAS: float = 0.1
 ## Por debajo de esto el velo no se ve, así que no se dibuja (el shader es caro).
@@ -88,7 +87,7 @@ func _medir_amenaza() -> float:
 				continue
 			if sombra.process_mode == Node.PROCESS_MODE_DISABLED:
 				continue
-			if sombra is Guard and (sombra as Guard).state in ESTADOS_EN_LA_MIRA:
+			if sombra is Guard and _tiene_en_la_mira(sombra as Guard):
 				return intensidad_en_la_mira
 			mas_cerca = minf(mas_cerca, lino.global_position.distance_to(sombra.global_position))
 	for amenaza in amenazas:
@@ -96,3 +95,7 @@ func _medir_amenaza() -> float:
 			mas_cerca = minf(mas_cerca, lino.global_position.distance_to(amenaza.global_position))
 	var cercania := 1.0 - smoothstep(distancia_maxima, distancia_inicio, mas_cerca)
 	return cercania * intensidad_maxima
+
+
+func _tiene_en_la_mira(guardia: Guard) -> bool:
+	return guardia.is_detecting_player() or guardia.state == Guard.State.ALERTED

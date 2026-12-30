@@ -14,8 +14,8 @@ signal running_changed(is_running: bool)
 ## Emitted when [member target] becomes reached or not.
 signal target_reached_changed(is_reached: bool)
 
-## Emitted when [member is_target_reachable] changes.
-signal target_unreachable_changed(is_reachable: bool)
+## Emitted when [member is_target_unreachable] changes.
+signal target_unreachable_changed(is_unreachable: bool)
 
 ## Parameters controlling the speed at which this character walks. If unset, the default values of
 ## [CharacterSpeeds] are used.
@@ -136,6 +136,7 @@ func _physics_process(delta: float) -> void:
 	var retarget := false
 
 	if agent.is_navigation_finished():
+		is_running = false
 		character.velocity = character.velocity.move_toward(
 			Vector2.ZERO,
 			speeds.stopping_step * delta,

@@ -10,8 +10,8 @@ extends BaseCharacterBehavior
 ## The character changes direction after traveling [member travel_distance],
 ## or when it gets stuck colliding with something.
 
-## Emitted when [member character] got stuck while walking.
-signal got_stuck
+## Emitted when [member is_stuck] changes.
+signal stuck_changed(is_stuck: bool)
 
 ## Emitted when [member direction] is updated.
 signal direction_changed
@@ -41,6 +41,17 @@ var direction: Vector2
 ## The current distance travelled since last turn.
 var distance: float = 0
 
+## True if the character collides and can't walk faster than [member CharacterSpeeds.stuck_speed].
+var is_stuck: bool:
+	set = _set_is_stuck
+
+
+func _set_is_stuck(new_is_stuck: bool) -> void:
+	if is_stuck == new_is_stuck:
+		return
+	is_stuck = new_is_stuck
+	stuck_changed.emit(is_stuck)
+
 
 func _update_direction() -> void:
 	if not direction:
@@ -65,9 +76,9 @@ func _physics_process(delta: float) -> void:
 
 	character.velocity = character.velocity.lerp(direction * speeds.walk_speed, direction_weight)
 	var collided := character.move_and_slide()
+	is_stuck = collided and character.is_on_wall() and speeds.is_stuck(character)
 	if collided and character.is_on_wall():
-		if speeds.is_stuck(character):
-			got_stuck.emit()
+		if is_stuck:
 			_update_direction()
 			distance = 0.0
 	else:
