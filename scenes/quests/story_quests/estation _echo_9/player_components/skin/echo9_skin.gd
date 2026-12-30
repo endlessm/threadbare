@@ -18,6 +18,16 @@ static var _original_locale: String = ""
 static var _locale_saved: bool = false
 static var _translations: Array[Translation] = []
 static var _toasted: Dictionary = {}
+static var _briefed: Dictionary = {}
+const BRIEFING := preload("res://scenes/quests/story_quests/estation _echo_9/player_components/briefing/echo9_briefing.tscn")
+const BRIEFING_LEVELS: Dictionary = {
+	"2_sequence_puzzle": "Level1",
+	"3_containment_passages": "Level2",
+	"4_combat": "Level3",
+}
+
+## Mostrar la explicación al empezar cada nivel.
+@export var level_briefings_enabled: bool = true
 
 ## Cuadros de la tejedora. Debe tener las animaciones "idle" y "appear" (esta última sin loop).
 ## Si se deja vacío, se queda la tejedora original.
@@ -99,6 +109,7 @@ static var _toasted: Dictionary = {}
 ## Se llama al empezar la misión desde el menú: los avisos de guardado vuelven a mostrarse.
 static func reset_session() -> void:
 	_toasted.clear()
+	_briefed.clear()
 
 
 ## Elige el idioma de todo el juego: "es" (español) o "en" (inglés).
@@ -170,6 +181,7 @@ func _ready() -> void:
 	var scene_root: Node = owner if owner != null else get_parent()
 	if scene_root == null:
 		return
+	_show_briefing(scene_root)
 	# Se aplica de inmediato (antes de que la tejedora se active) y otra vez un cuadro después,
 	# por si algo apareció tarde. Aplicar dos veces no cambia nada.
 	_apply(scene_root)
@@ -539,3 +551,15 @@ func _setup_thrower_facing(enemy: ThrowingEnemy) -> void:
 	facing.set("side_frames", thrower_side_frames)
 	facing.set("back_frames", thrower_back_frames)
 	enemy.add_child(facing)
+
+
+## Explicación del nivel, una sola vez por partida (no se repite al reaparecer).
+func _show_briefing(scene_root: Node) -> void:
+	if not level_briefings_enabled:
+		return
+	for folder: String in BRIEFING_LEVELS:
+		if scene_root.scene_file_path.contains("/" + folder + "/") and not _briefed.has(folder):
+			_briefed[folder] = true
+			var briefing := BRIEFING.instantiate()
+			briefing.set("level", BRIEFING_LEVELS[folder])
+			add_child(briefing)
