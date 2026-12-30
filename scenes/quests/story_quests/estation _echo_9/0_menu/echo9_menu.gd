@@ -3,7 +3,7 @@ extends Control
 
 const SKIN := preload("res://scenes/quests/story_quests/estation _echo_9/player_components/skin/echo9_skin.gd")
 const SOUND_DOOR := preload("res://scenes/quests/story_quests/estation _echo_9/player_components/sound_door/echo9_sound_door.gd")
-const NEXT_SCENE := "res://scenes/quests/story_quests/estation _echo_9/1_intro/estation _echo_9_intro.tscn"
+const NEXT_SCENE := "res://scenes/quests/story_quests/estation _echo_9/0_prologue/echo9_prologue.tscn"
 
 var _leaving: bool = false
 

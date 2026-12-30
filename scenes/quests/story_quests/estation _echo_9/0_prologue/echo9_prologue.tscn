@@ -1,0 +1,151 @@
+[gd_scene load_steps=7 format=3 uid="uid://b3trwl28gg3rh"]
+
+[ext_resource type="Script" uid="uid://ddyeq7spvleq4" path="res://scenes/quests/story_quests/estation _echo_9/0_prologue/echo9_prologue.gd" id="1"]
+[ext_resource type="Theme" path="res://scenes/quests/story_quests/estation _echo_9/player_components/ui/estation _echo_9_theme_scifi.tres" id="2"]
+[ext_resource type="Shader" uid="uid://di1yvo812ri4x" path="res://scenes/quests/story_quests/estation _echo_9/1_intro/Shader/estation _echo_9_shader.gdshader" id="3"]
+[ext_resource type="PackedScene" uid="uid://dn24k6mn2s44q" path="res://scenes/quests/story_quests/estation _echo_9/player_components/skin/echo9_skin.tscn" id="4"]
+
+[sub_resource type="ShaderMaterial" id="mat"]
+shader = ExtResource("3")
+
+[sub_resource type="QuadMesh" id="quad"]
+size = Vector2(1280, 720)
+center_offset = Vector3(640, 360, 0)
+
+[node name="Echo9Prologue" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme = ExtResource("2")
+script = ExtResource("1")
+
+[node name="Background" type="ColorRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.03, 0.09, 0.09, 1)
+
+[node name="Camera" type="Label" parent="."]
+layout_mode = 0
+offset_left = 80.0
+offset_top = 50.0
+offset_right = 600.0
+offset_bottom = 90.0
+theme_override_colors/font_color = Color(1, 0.35, 0.3, 1)
+theme_override_font_sizes/font_size = 30
+text = "● REC   CAM 01"
+
+[node name="Story" type="VBoxContainer" parent="."]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 160.0
+offset_top = 170.0
+offset_right = 1120.0
+offset_bottom = 560.0
+theme_override_constants/separation = 28
+
+[node name="Line1" type="Label" parent="Story"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.85, 0.96, 1, 1)
+theme_override_font_sizes/font_size = 34
+text = "Registro de seguridad. Estación Echo 9."
+autowrap_mode = 3
+
+[node name="Line2" type="Label" parent="Story"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.85, 0.96, 1, 1)
+theme_override_font_sizes/font_size = 34
+text = "El equipo científico dejó de responder. Algo recorre los pasillos."
+autowrap_mode = 3
+
+[node name="Line3" type="Label" parent="Story"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.85, 0.96, 1, 1)
+theme_override_font_sizes/font_size = 34
+text = "Lo que ves llega desde las cámaras de la nave. La señal está dañada."
+autowrap_mode = 3
+
+[node name="Line4" type="Label" parent="Story"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.85, 0.96, 1, 1)
+theme_override_font_sizes/font_size = 34
+text = "La doctora Elara Voss es la única que puede restaurarla."
+autowrap_mode = 3
+
+[node name="Controls" type="VBoxContainer" parent="."]
+unique_name_in_owner = true
+visible = false
+layout_mode = 0
+offset_left = 260.0
+offset_top = 170.0
+offset_right = 1020.0
+offset_bottom = 560.0
+theme_override_constants/separation = 20
+
+[node name="Heading" type="Label" parent="Controls"]
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.82, 0.4, 1)
+theme_override_font_sizes/font_size = 48
+text = "CONTROLES"
+autowrap_mode = 3
+
+[node name="Move" type="Label" parent="Controls"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.85, 0.96, 1, 1)
+theme_override_font_sizes/font_size = 32
+text = "Moverse: WASD o flechas"
+autowrap_mode = 3
+
+[node name="Run" type="Label" parent="Controls"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.85, 0.96, 1, 1)
+theme_override_font_sizes/font_size = 32
+text = "Correr: Shift"
+autowrap_mode = 3
+
+[node name="Use" type="Label" parent="Controls"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.85, 0.96, 1, 1)
+theme_override_font_sizes/font_size = 32
+text = "Interactuar y avanzar diálogos: Espacio"
+autowrap_mode = 3
+
+[node name="Fight" type="Label" parent="Controls"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.85, 0.96, 1, 1)
+theme_override_font_sizes/font_size = 32
+text = "Defenderte en el combate: Espacio"
+autowrap_mode = 3
+
+[node name="Pause" type="Label" parent="Controls"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.85, 0.96, 1, 1)
+theme_override_font_sizes/font_size = 32
+text = "Pausa: Esc o P"
+autowrap_mode = 3
+
+[node name="Hint" type="Label" parent="."]
+layout_mode = 0
+offset_left = 160.0
+offset_top = 630.0
+offset_right = 1120.0
+offset_bottom = 670.0
+theme_override_colors/font_color = Color(0.6, 0.75, 0.82, 1)
+theme_override_font_sizes/font_size = 24
+text = "Espacio: continuar     Tab: saltar"
+horizontal_alignment = 2
+
+[node name="VHS" type="CanvasLayer" parent="."]
+layer = 5
+
+[node name="Screen" type="MeshInstance2D" parent="VHS"]
+material = SubResource("mat")
+mesh = SubResource("quad")
+
+[node name="Echo9Skin" parent="." instance=ExtResource("4")]
