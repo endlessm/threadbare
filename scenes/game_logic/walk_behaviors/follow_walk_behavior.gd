@@ -122,9 +122,8 @@ func _physics_process(delta: float) -> void:
 	var collided := character.move_and_slide()
 
 	is_stuck = collided and character.is_on_wall() and speeds.is_stuck(character)
-	if collided and character.is_on_wall():
-		if is_stuck:
-			_update_direction()
+	if is_stuck:
+		_update_direction()
 	else:
 		distance += speeds.walk_speed * delta
 		if distance > travel_distance:
