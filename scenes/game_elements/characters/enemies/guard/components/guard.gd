@@ -577,4 +577,7 @@ func _on_detection_area_player_lost(last_position: Vector2) -> void:
 
 func _on_detection_area_player_detected(player: Node2D) -> void:
 	state = State.ALERTED
+	# The player can touch the guard from behind.
+	var player_side := signi(roundi(player.global_position.x - global_position.x))
+	_sprite_behavior.look_at_side(player_side as Enums.LookAtSide)
 	player_detected.emit(player)
