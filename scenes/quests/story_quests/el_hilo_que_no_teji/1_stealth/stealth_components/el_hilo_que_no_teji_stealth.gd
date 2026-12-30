@@ -445,6 +445,8 @@ func _al_cruzar_puente_luto(body: Node2D, zona: Area2D) -> void:
 	luto.process_mode = Node.PROCESS_MODE_DISABLED
 	if sprite:
 		sprite.process_mode = Node.PROCESS_MODE_ALWAYS
+		# Si no, seguiría animando y girando el sprite según la última velocidad de Luto.
+		sprite.get_node("CharacterSpriteBehavior").process_mode = Node.PROCESS_MODE_DISABLED
 		sprite.flip_h = body.global_position.x < luto.global_position.x
 		sprite.play(&"bark")
 	Ladrido.sonar(self, luto.global_position, 1)

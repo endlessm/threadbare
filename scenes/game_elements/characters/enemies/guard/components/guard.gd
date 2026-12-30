@@ -155,14 +155,8 @@ var _speeds: CharacterSpeeds = CharacterSpeeds.new()
 ## Label that shows the current [member state], if [member show_debug_info] is on.
 @onready var debug_info: Label = %DebugInfo
 
-## Reference to the node controlling the AnimationPlayer for walking / being idle,
-## so it can be disabled to play the alerted animation.
-@onready
-# gdlint:ignore = max-line-length
-var character_animation_player_behavior: CharacterAnimationPlayerBehavior = %CharacterAnimationPlayerBehavior
-
 @onready var animated_sprite_2d: AnimatedSprite2D = %AnimatedSprite2D
-@onready var animation_player: AnimationPlayer = $AnimationPlayer
+@onready var _sprite_behavior: CharacterSpriteBehavior = %CharacterSpriteBehavior
 @onready var _alert_sound: AudioStreamPlayer = %AlertSound
 @onready var _foot_sound: AudioStreamPlayer2D = %FootSound
 @onready var _fire_sound: AudioStreamPlayer2D = %FireSound
@@ -203,6 +197,11 @@ func _ready() -> void:
 		path_walk_behavior.pointy_path_reached.connect(_wait)
 		path_walk_behavior.stuck_changed.connect(_on_patrol_stuck_changed)
 		path_walk_behavior.direction_changed.connect(_update_turn_around_side)
+
+	animated_sprite_2d.animation_changed.connect(_play_animation_sound)
+	animated_sprite_2d.frame_changed.connect(_play_animation_sound)
+	# Setting the sprite frames stops the sprite.
+	animated_sprite_2d.play(&"idle")
 
 	_setup_detection_area()
 	_update_turn_around_side()
@@ -287,13 +286,13 @@ func _get_walk_behavior() -> BaseCharacterBehavior:
 
 
 ## Let only the walk behavior of the current state move the guard, and let the
-## [CharacterAnimationPlayerBehavior] play the idle and walk animations unless alerted.
+## [CharacterSpriteBehavior] play the idle and walk animations unless alerted.
 func _update_behaviors() -> void:
 	var walk_behavior := _get_walk_behavior()
 	for child in get_children():
 		if child is BaseCharacterBehavior:
 			_set_behavior_enabled(child, child == walk_behavior)
-	_set_behavior_enabled(character_animation_player_behavior, state != State.ALERTED)
+	_set_behavior_enabled(_sprite_behavior, state != State.ALERTED)
 	if state in [State.WAITING, State.ALERTED]:
 		velocity = Vector2.ZERO
 
@@ -405,12 +404,24 @@ func _set_state(new_state: State) -> void:
 				animated_sprite_2d.sprite_frames
 			)
 			if alerted_sprite_animation:
-				animated_sprite_2d.animation = alerted_sprite_animation
-			animation_player.play(&"alerted")
+				animated_sprite_2d.play(alerted_sprite_animation)
 		State.RETURNING:
 			_return()
 
 	_update_behaviors()
+
+
+## Play the sounds that go with the frames of the sprite: two footsteps in each loop of the walk
+## animation, or one hit in each loop when alerted.
+func _play_animation_sound() -> void:
+	var frame := animated_sprite_2d.frame
+	if state == State.ALERTED:
+		if frame == 0:
+			_torch_hit_sound.play()
+	elif animated_sprite_2d.animation == &"walk":
+		var frame_count := animated_sprite_2d.sprite_frames.get_frame_count(&"walk")
+		if frame in [0, roundi(frame_count * 2.0 / 3.0)]:
+			_foot_sound.play()
 
 
 func _play_alert_sound() -> void:
