@@ -10,7 +10,8 @@ extends Node2D
 ## Headless, it runs as fast as it can and quits at the end, with exit code 1 if a check failed or
 ## if it took longer than [member headless_timeout]. Played from the editor (Run Current Scene,
 ## F6), it pauses the game for [member look_time] seconds after each step so you can look at what
-## was checked, shows the results on screen, and stays open at the end.
+## was checked, shows the results on screen, and stays open at the end. To quit at any
+## moment use the pause action, for example with the Escape key, instead of opening the pause menu.
 ## [br][br]
 ## When recording with Movie Maker mode (for example with [code]--write-movie[/code]), it plays
 ## like from the editor, with the pauses, and quits at the end like headless, which ends the
@@ -59,6 +60,9 @@ func _ready() -> void:
 		var time_limit := headless_timeout if is_headless else recording_timeout
 		get_tree().create_timer(time_limit).timeout.connect(_on_timeout.bind(time_limit))
 	_add_results_label()
+	if not is_headless:
+		# Unlike _input(), this also works while the game is paused.
+		get_window().window_input.connect(_on_window_input)
 	# The first frames after loading are long, so the engine runs several physics steps in each,
 	# and _process() runs less than expected. Let them pass before testing.
 	for _frame in 3:
@@ -164,6 +168,8 @@ func _add_results_label() -> void:
 	background.bg_color = Color(0, 0, 0, 0.6)
 	background.set_content_margin_all(6)
 	_results_label.add_theme_stylebox_override("normal", background)
+	if not quits_at_end:
+		_results_label.text = "Press Esc to quit\n"
 	layer.add_child(_results_label)
 
 
@@ -179,6 +185,12 @@ func _restore_settings() -> void:
 		)
 		return
 	file.store_buffer(_saved_settings)
+
+
+func _on_window_input(event: InputEvent) -> void:
+	if event.is_action_pressed(&"pause"):
+		report("stopped with the pause action")
+		get_tree().quit(1 if _failures > 0 else 0)
 
 
 func _on_timeout(time_limit: float) -> void:

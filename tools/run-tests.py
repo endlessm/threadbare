@@ -11,7 +11,8 @@ with code 1 if any test failed.
 
 With --window, play a single test in a window instead, with the pauses after
 each step, like Run Current Scene in the editor. The test stays open at the
-end until the window is closed.
+end until the window is closed. Press Escape in the window to quit at any
+moment.
 
 With --record, play a single test in a window and record it with Godot's
 Movie Maker mode, to the file in the project setting
