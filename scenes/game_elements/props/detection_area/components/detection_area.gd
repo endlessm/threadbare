@@ -34,7 +34,7 @@ const SHAPE_DEBUG_COLOR := Color(1.0, 0.35, 0.2, 0.0)
 ## blocks the sight.
 @export var sight_ray_cast: RayCast2D
 
-## Progress bar that shows how close the player is to being detected.
+## Optional progress bar that shows how close the player is to being detected.
 @export var awareness_bar: TextureProgressBar
 
 ## Optional area in which the player is instantly detected, if nothing blocks the sight. For
@@ -54,6 +54,10 @@ var is_detecting: bool = false:
 
 var _player: Node2D
 var _is_player_detected: bool = false
+
+# For how many seconds the player was in sight. The [member awareness_bar] can't keep it, because
+# it rounds its value, which adds up in each frame.
+var _awareness: float = 0.0
 
 
 func _notification(what: int) -> void:
@@ -83,22 +87,25 @@ func _process(delta: float) -> void:
 	if is_in_sight:
 		is_detecting = true
 
-	awareness_bar.value = move_toward(
-		awareness_bar.value,
-		awareness_bar.max_value if is_in_sight else 0.0,
-		delta,
-	)
-	awareness_bar.visible = awareness_bar.ratio > 0.0
-	awareness_bar.modulate.a = clampf(awareness_bar.ratio, 0.5, 1.0)
+	_awareness = move_toward(_awareness, time_to_detect_player if is_in_sight else 0.0, delta)
+	_update_awareness_bar()
 
-	if awareness_bar.ratio >= 1.0:
+	if _awareness >= time_to_detect_player:
 		_detect(_player)
 	_update_processing()
 
 
 ## Only process while the awareness is changing.
 func _update_processing() -> void:
-	set_process(not _is_player_detected and (_player != null or awareness_bar.value > 0.0))
+	set_process(not _is_player_detected and (_player != null or _awareness > 0.0))
+
+
+func _update_awareness_bar() -> void:
+	if not awareness_bar:
+		return
+	awareness_bar.value = _awareness
+	awareness_bar.visible = awareness_bar.ratio > 0.0
+	awareness_bar.modulate.a = clampf(awareness_bar.ratio, 0.5, 1.0)
 
 
 func _is_sight_blocked(body: Node2D) -> bool:
@@ -111,9 +118,10 @@ func _is_sight_blocked(body: Node2D) -> bool:
 
 func _detect(player: Node2D) -> void:
 	_is_player_detected = true
-	awareness_bar.ratio = 1.0
-	awareness_bar.tint_progress = Color.RED
-	awareness_bar.visible = true
+	if awareness_bar:
+		awareness_bar.ratio = 1.0
+		awareness_bar.tint_progress = Color.RED
+		awareness_bar.visible = true
 	_update_processing()
 	player_detected.emit(player)
 
