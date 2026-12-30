@@ -33,6 +33,20 @@ enum State {
 	RETURNING,
 }
 
+## The side to which the guard turns its light when turning around.
+enum TurnAroundSide {
+	## Always clockwise, so the light goes through both sides of the path.
+	CLOCKWISE,
+	## Always counterclockwise, so the light goes through both sides of the path.
+	COUNTERCLOCKWISE,
+	## Through the left of the path, as seen when walking from its first point to its last one.
+	## The right side is safe for the player.
+	LEFT_OF_PATH,
+	## Through the right of the path, as seen when walking from its first point to its last one.
+	## The left side is safe for the player.
+	RIGHT_OF_PATH,
+}
+
 const DEFAULT_SPRITE_FRAMES = preload("uid://deosvk5k4su5f")
 
 @export_category("Appearance")
@@ -88,6 +102,14 @@ const DEFAULT_SPRITE_FRAMES = preload("uid://deosvk5k4su5f")
 	set(new_value):
 		move_speed = new_value
 		_setup_walk_behaviors()
+
+## The side to which the guard turns its light when turning around, for example at the endings of
+## the path. The sides of the path only make sense for a [PathWalkBehavior] that goes back and
+## forth.
+@export var turn_around_side: TurnAroundSide = TurnAroundSide.CLOCKWISE:
+	set(new_value):
+		turn_around_side = new_value
+		_update_turn_around_side()
 
 @export_category("Player Detection")
 ## Whether the player is instantly detected upon being seen.
@@ -147,6 +169,7 @@ var character_animation_player_behavior: CharacterAnimationPlayerBehavior = %Cha
 @onready var _torch_hit_sound: AudioStreamPlayer2D = %TorchHitSound
 @onready var _light: PointLight2D = %Light
 @onready var _wait_timer: Timer = %WaitTimer
+@onready var _rotate_behavior: RotateToVelocityBehavior = %RotateToVelocityBehavior
 @onready var _last_seen_marker: Marker2D = %LastSeenMarker
 @onready var _return_path: Path2D = %ReturnPath
 
@@ -179,8 +202,10 @@ func _ready() -> void:
 		var path_walk_behavior := patrol_behavior as PathWalkBehavior
 		path_walk_behavior.pointy_path_reached.connect(_wait)
 		path_walk_behavior.stuck_changed.connect(_on_patrol_stuck_changed)
+		path_walk_behavior.direction_changed.connect(_update_turn_around_side)
 
 	_setup_detection_area()
+	_update_turn_around_side()
 	_setup_walk_behaviors()
 	if investigate_behavior:
 		investigate_behavior.target_reached_changed.connect(_on_investigate_target_reached_changed)
@@ -207,6 +232,22 @@ func _setup_detection_area() -> void:
 		return
 	detection_area.player_instantly_detected_on_sight = player_instantly_detected_on_sight
 	detection_area.time_to_detect_player = time_to_detect_player
+
+
+## Choose the side of the light for the next time that the guard turns around. It changes when the
+## guard goes back through the path.
+func _update_turn_around_side() -> void:
+	if not is_node_ready() or Engine.is_editor_hint():
+		return
+	var is_going_back := (
+		patrol_behavior is PathWalkBehavior
+		and (patrol_behavior as PathWalkBehavior).direction == -1
+	)
+	_rotate_behavior.turns_around_clockwise = (
+		turn_around_side == TurnAroundSide.CLOCKWISE
+		or (turn_around_side == TurnAroundSide.LEFT_OF_PATH and not is_going_back)
+		or (turn_around_side == TurnAroundSide.RIGHT_OF_PATH and is_going_back)
+	)
 
 
 ## Pass the patrol properties of this guard to its behaviors. Called when ready and when they
