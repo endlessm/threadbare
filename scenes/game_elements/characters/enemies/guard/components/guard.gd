@@ -466,17 +466,24 @@ func edit_patrol_path() -> void:
 	if patrol_path:
 		editor_interface.edit_node.call_deferred(patrol_path)
 	else:
-		var new_patrol_path: Path2D = Path2D.new()
-		patrol_path = new_patrol_path
-		get_parent().add_child(patrol_path)
-		patrol_path.owner = owner
-		patrol_path.global_position = global_position
-		var patrol_path_curve: Curve2D = Curve2D.new()
-		patrol_path.curve = patrol_path_curve
-		patrol_path.name = "%s-PatrolPath" % name
-		patrol_path_curve.add_point(Vector2.ZERO)
-		patrol_path_curve.add_point(Vector2.RIGHT * 150.0)
-		editor_interface.edit_node.call_deferred(patrol_path)
+		var new_patrol_path := Path2D.new()
+		new_patrol_path.name = "%s-PatrolPath" % name
+		new_patrol_path.curve = Curve2D.new()
+		new_patrol_path.curve.add_point(Vector2.ZERO)
+		new_patrol_path.curve.add_point(Vector2.RIGHT * 150.0)
+
+		# This also marks the scene as unsaved. Otherwise, playing it wouldn't save the path.
+		var undo_redo: Object = editor_interface.get_editor_undo_redo()
+		undo_redo.create_action("Add Patrol Path", UndoRedo.MERGE_DISABLE, self)
+		undo_redo.add_do_method(get_parent(), &"add_child", new_patrol_path, true)
+		undo_redo.add_do_property(new_patrol_path, &"owner", owner)
+		undo_redo.add_do_property(new_patrol_path, &"global_position", global_position)
+		undo_redo.add_do_property(self, &"patrol_path", new_patrol_path)
+		undo_redo.add_do_reference(new_patrol_path)
+		undo_redo.add_undo_property(self, &"patrol_path", null)
+		undo_redo.add_undo_method(get_parent(), &"remove_child", new_patrol_path)
+		undo_redo.commit_action()
+		editor_interface.edit_node.call_deferred(new_patrol_path)
 
 
 func _set_show_debug_info(new_show_debug_info: bool) -> void:
