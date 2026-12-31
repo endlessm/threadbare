@@ -26,6 +26,19 @@ const BRIEFING_LEVELS: Dictionary = {
 	"4_combat": "Level3",
 }
 
+## Mensaje de cada checkpoint del laberinto (nombre del nodo -> texto). Se edita aquí o en el Inspector.
+@export var checkpoint_messages: Dictionary = {
+	"Checkpoint": "Arriba ronda una criatura y abajo un guardia metálico sube y baja. Espera tu momento.",
+	"Checkpoint2": "Dos criaturas dan vueltas, una arriba y otra abajo. Avanza cuando se alejen.",
+	"Checkpoint3": "Una criatura gira justo debajo. Hacia el oeste hay pasillos largos vigilados.",
+	"Checkpoint4": "Las criaturas giran al oeste, arriba y abajo. Rodea por el lado contrario al suyo.",
+	"Checkpoint5": "Hay criaturas a ambos lados y, más arriba, un guardia metálico en el pasillo.",
+	"Checkpoint6": "Criaturas a izquierda y derecha. Más abajo, un guardia sube y baja por su pasillo.",
+	"Checkpoint7": "Aquí todo son vueltas. Observa su recorrido y cruza cuando te den la espalda.",
+	"Checkpoint8": "Criaturas a ambos lados. Correr con Shift ayuda, pero no te lances a ciegas.",
+	"Checkpoint9": "El pasillo largo del este sube hasta la compuerta del chip. Ten lista la clave de sonido.",
+}
+
 ## Mostrar la explicación al empezar cada nivel.
 @export var level_briefings_enabled: bool = true
 
@@ -500,17 +513,21 @@ func _on_checkpoint_entered(body: Node2D, checkpoint: Checkpoint) -> void:
 	if _toasted.has(key):
 		return
 	_toasted[key] = true
-	_show_toast("Progreso guardado automáticamente. Si caes, volverás aquí.")
+	var message: String = "Progreso guardado automáticamente. Si caes, volverás aquí."
+	if get_tree().current_scene.scene_file_path.contains("3_containment") and checkpoint_messages.has(String(checkpoint.name)):
+		_show_toast(checkpoint_messages[String(checkpoint.name)], "PROGRESO GUARDADO")
+	else:
+		_show_toast(message)
 
 
-func _show_toast(message: String) -> void:
+func _show_toast(message: String, title: String = "") -> void:
 	var layer := CanvasLayer.new()
 	layer.layer = 90
 	add_child(layer)
 	var holder := CenterContainer.new()
-	holder.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
-	holder.offset_top = 24.0
-	holder.offset_bottom = 120.0
+	holder.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
+	holder.offset_top = -170.0
+	holder.offset_bottom = -24.0
 	holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	layer.add_child(holder)
 	var panel := PanelContainer.new()
@@ -529,12 +546,24 @@ func _show_toast(message: String) -> void:
 	label.text = message
 	label.add_theme_font_size_override("font_size", 26)
 	label.add_theme_color_override("font_color", Color(0.82, 0.96, 1.0))
-	panel.add_child(label)
+	var column := VBoxContainer.new()
+	if title != "":
+		var heading := Label.new()
+		heading.text = title
+		heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		heading.add_theme_font_size_override("font_size", 22)
+		heading.add_theme_color_override("font_color", Color(1.0, 0.82, 0.4))
+		column.add_child(heading)
+		label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		label.custom_minimum_size = Vector2(760.0, 0.0)
+	column.add_child(label)
+	panel.add_child(column)
 	holder.add_child(panel)
 	panel.modulate.a = 0.0
 	var tween := create_tween()
 	tween.tween_property(panel, "modulate:a", 1.0, 0.25)
-	tween.tween_interval(3.0)
+	tween.tween_interval(6.0 if title != "" else 3.0)
 	tween.tween_property(panel, "modulate:a", 0.0, 0.6)
 	tween.tween_callback(layer.queue_free)
 
