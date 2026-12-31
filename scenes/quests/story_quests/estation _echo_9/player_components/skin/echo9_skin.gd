@@ -27,18 +27,10 @@ const BRIEFING_LEVELS: Dictionary = {
 	"6_reactor_core": "Level4",
 }
 
-## Mensaje de cada checkpoint del laberinto (nombre del nodo -> texto). Se edita aquí o en el Inspector.
-@export var checkpoint_messages: Dictionary = {
-	"Checkpoint": "Arriba ronda una criatura y abajo un guardia metálico sube y baja. Espera tu momento.",
-	"Checkpoint2": "Dos criaturas dan vueltas, una arriba y otra abajo. Avanza cuando se alejen.",
-	"Checkpoint3": "Una criatura gira justo debajo. Hacia el oeste hay pasillos largos vigilados.",
-	"Checkpoint4": "Las criaturas giran al oeste, arriba y abajo. Rodea por el lado contrario al suyo.",
-	"Checkpoint5": "Hay criaturas a ambos lados y, más arriba, un guardia metálico en el pasillo.",
-	"Checkpoint6": "Criaturas a izquierda y derecha. Más abajo, un guardia sube y baja por su pasillo.",
-	"Checkpoint7": "Aquí todo son vueltas. Observa su recorrido y cruza cuando te den la espalda.",
-	"Checkpoint8": "Criaturas a ambos lados. Correr con Shift ayuda, pero no te lances a ciegas.",
-	"Checkpoint9": "El pasillo largo del este sube hasta la compuerta del chip. Ten lista la clave de sonido.",
-}
+## Conversación de cada checkpoint (título = nombre del nodo).
+const CHECKPOINT_TALK := "res://scenes/quests/story_quests/estation _echo_9/player_components/dialogue/echo9_checkpoints.dialogue"
+
+var _paused_by_talk: bool = false
 
 ## Mostrar abajo los botones (flechas, correr, interactuar) en los niveles.
 @export var button_hints_enabled: bool = true
@@ -179,6 +171,8 @@ func _enter_tree() -> void:
 
 
 func _exit_tree() -> void:
+	if _paused_by_talk:
+		get_tree().paused = false
 	if GameState.item_collected.is_connected(_on_item_collected):
 		GameState.item_collected.disconnect(_on_item_collected)
 	# Si otra escena de Echo 9 ya está activa, todo se queda como está.
@@ -215,6 +209,7 @@ func _ready() -> void:
 func _apply(node: Node) -> void:
 	if node is Checkpoint:
 		_watch_checkpoint(node)
+		_set_checkpoint_talk(node)
 	if node is Checkpoint and checkpoint_frames != null:
 		if checkpoint_frames.has_animation(&"idle") and checkpoint_frames.has_animation(&"appear"):
 			_swap_checkpoint_frames(node)
@@ -516,14 +511,36 @@ func _on_checkpoint_entered(body: Node2D, checkpoint: Checkpoint) -> void:
 	if not body is Player:
 		return
 	var key: String = String(get_tree().current_scene.scene_file_path) + ":" + String(checkpoint.name)
-	if _toasted.has(key):
+	if _toasted.has(key) or get_tree().paused:
 		return
 	_toasted[key] = true
-	var message: String = "Progreso guardado automáticamente. Si caes, volverás aquí."
-	if get_tree().current_scene.scene_file_path.contains("3_containment") and checkpoint_messages.has(String(checkpoint.name)):
-		_show_toast(checkpoint_messages[String(checkpoint.name)], "PROGRESO GUARDADO")
-	else:
-		_show_toast(message)
+	var talk: DialogueResource = load(CHECKPOINT_TALK)
+	if not talk.titles.has(String(checkpoint.name)):
+		_show_toast("Progreso guardado automáticamente. Si caes, volverás aquí.")
+		return
+	# Se abre el cuadro de diálogo solo, con el juego en pausa para que nadie te atrape mientras lees.
+	await get_tree().process_frame
+	_paused_by_talk = true
+	get_tree().paused = true
+	var balloon: Node = DialogueManager.show_dialogue_balloon(talk, String(checkpoint.name))
+	balloon.process_mode = Node.PROCESS_MODE_ALWAYS
+	await DialogueManager.dialogue_ended
+	await get_tree().process_frame
+	_paused_by_talk = false
+	get_tree().paused = false
+
+
+## Al hablar con la tejedora (Espacio) se repite la conversación de ese punto.
+func _set_checkpoint_talk(checkpoint: Checkpoint) -> void:
+	var talk: DialogueResource = load(CHECKPOINT_TALK)
+	if not talk.titles.has(String(checkpoint.name)):
+		return
+	checkpoint.dialogue = talk
+	for behavior: Node in checkpoint.find_children("*", "Node", true, false):
+		if behavior is TalkBehavior:
+			(behavior as TalkBehavior).dialogue = talk
+			(behavior as TalkBehavior).title = String(checkpoint.name)
+	checkpoint.interact_area.action = "Hablar"
 
 
 func _show_toast(message: String, title: String = "") -> void:
