@@ -24,6 +24,7 @@ const BRIEFING_LEVELS: Dictionary = {
 	"2_sequence_puzzle": "Level1",
 	"3_containment_passages": "Level2",
 	"4_combat": "Level3",
+	"6_reactor_core": "Level4",
 }
 
 ## Mensaje de cada checkpoint del laberinto (nombre del nodo -> texto). Se edita aquí o en el Inspector.
@@ -38,6 +39,10 @@ const BRIEFING_LEVELS: Dictionary = {
 	"Checkpoint8": "Criaturas a ambos lados. Correr con Shift ayuda, pero no te lances a ciegas.",
 	"Checkpoint9": "El pasillo largo del este sube hasta la compuerta del chip. Ten lista la clave de sonido.",
 }
+
+## Mostrar abajo los botones (flechas, correr, interactuar) en los niveles.
+@export var button_hints_enabled: bool = true
+const BUTTON_HINTS := preload("res://scenes/quests/story_quests/estation _echo_9/player_components/ui/echo9_button_hints.tscn")
 
 ## Mostrar la explicación al empezar cada nivel.
 @export var level_briefings_enabled: bool = true
@@ -195,6 +200,7 @@ func _ready() -> void:
 	if scene_root == null:
 		return
 	_show_briefing(scene_root)
+	_show_button_hints(scene_root)
 	# Se aplica de inmediato (antes de que la tejedora se active) y otra vez un cuadro después,
 	# por si algo apareció tarde. Aplicar dos veces no cambia nada.
 	_apply(scene_root)
@@ -526,8 +532,8 @@ func _show_toast(message: String, title: String = "") -> void:
 	add_child(layer)
 	var holder := CenterContainer.new()
 	holder.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
-	holder.offset_top = -170.0
-	holder.offset_bottom = -24.0
+	holder.offset_top = -330.0
+	holder.offset_bottom = -170.0
 	holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	layer.add_child(holder)
 	var panel := PanelContainer.new()
@@ -592,3 +598,14 @@ func _show_briefing(scene_root: Node) -> void:
 			var briefing := BRIEFING.instantiate()
 			briefing.set("level", BRIEFING_LEVELS[folder])
 			add_child(briefing)
+
+
+func _show_button_hints(scene_root: Node) -> void:
+	if not button_hints_enabled:
+		return
+	for folder: String in BRIEFING_LEVELS:
+		if scene_root.scene_file_path.contains("/" + folder + "/"):
+			var hints := BUTTON_HINTS.instantiate()
+			if folder == "4_combat":
+				hints.set("action_text", "Defender")
+			add_child(hints)

@@ -1,0 +1,90 @@
+[gd_scene load_steps=16 format=3]
+
+[ext_resource type="Script" path="res://scenes/quests/story_quests/estation _echo_9/6_reactor_core/echo9_reactor_gate.gd" id="1_door"]
+[ext_resource type="Script" path="res://scenes/game_logic/sequence_puzzle.gd" id="2_puzzle"]
+[ext_resource type="Script" path="res://scenes/game_logic/sequence_puzzle_step.gd" id="3_step"]
+[ext_resource type="PackedScene" path="res://scenes/game_elements/props/sequence_puzzle_object/sequence_puzzle_object.tscn" id="4_obj"]
+[ext_resource type="PackedScene" path="res://scenes/game_elements/props/sequence_puzzle_hint_sign/sequence_puzzle_hint_sign.tscn" id="5_hint"]
+[ext_resource type="PackedScene" path="res://scenes/game_elements/props/sign/sign.tscn" id="6_sign"]
+[ext_resource type="SpriteFrames" path="res://scenes/quests/story_quests/estation _echo_9/2_sequence_puzzle/estation _echo_9_object.tres" id="7_objframes"]
+[ext_resource type="SpriteFrames" path="res://scenes/quests/story_quests/estation _echo_9/player_components/sound_door/echo9_door_sign.tres" id="8_signframes"]
+[ext_resource type="AudioStream" path="res://assets/third_party/nepalese_hand_bells/handBells-c4.ogg" id="9_c4"]
+[ext_resource type="AudioStream" path="res://assets/third_party/nepalese_hand_bells/handBells-e4.ogg" id="10_e4"]
+[ext_resource type="AudioStream" path="res://assets/third_party/nepalese_hand_bells/handBells-f4.ogg" id="11_f4"]
+[ext_resource type="Texture2D" path="res://scenes/quests/story_quests/estation _echo_9/player_components/sound_door/echo9_door_closed.png" id="12_closed"]
+[ext_resource type="Texture2D" path="res://scenes/quests/story_quests/estation _echo_9/player_components/sound_door/echo9_door_open.png" id="13_open"]
+[ext_resource type="AudioStream" path="res://assets/third_party/sounds/characters/enemies/throwing_enemy/Door.ogg" id="14_snd"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_door"]
+size = Vector2(212, 64)
+
+[node name="Echo9SoundDoor" type="Node2D"]
+y_sort_enabled = true
+script = ExtResource("1_door")
+
+[node name="SequencePuzzle" type="Node2D" parent="."]
+y_sort_enabled = true
+script = ExtResource("2_puzzle")
+
+[node name="Objects" type="Node2D" parent="SequencePuzzle"]
+y_sort_enabled = true
+
+[node name="Blue" parent="SequencePuzzle/Objects" instance=ExtResource("4_obj")]
+modulate = Color(0, 0.4, 0.6, 1)
+position = Vector2(2912, 890)
+sprite_frames = ExtResource("7_objframes")
+audio_stream = ExtResource("9_c4")
+
+[node name="Yellow" parent="SequencePuzzle/Objects" instance=ExtResource("4_obj")]
+modulate = Color(0.89, 0.804817, 0.2937, 1)
+position = Vector2(3045, 975)
+sprite_frames = ExtResource("7_objframes")
+audio_stream = ExtResource("10_e4")
+
+[node name="Green" parent="SequencePuzzle/Objects" instance=ExtResource("4_obj")]
+modulate = Color(0.188235, 0.717647, 0, 1)
+position = Vector2(2912, 1060)
+sprite_frames = ExtResource("7_objframes")
+audio_stream = ExtResource("11_f4")
+
+[node name="Signs" type="Node2D" parent="SequencePuzzle"]
+y_sort_enabled = true
+
+[node name="HintSign" parent="SequencePuzzle/Signs" instance=ExtResource("5_hint")]
+position = Vector2(3050, 790)
+sprite_frames = ExtResource("8_signframes")
+
+[node name="Steps" type="Node2D" parent="SequencePuzzle"]
+
+[node name="SequencePuzzleStep1" type="Node2D" parent="SequencePuzzle/Steps" node_paths=PackedStringArray("sequence", "hint_sign")]
+script = ExtResource("3_step")
+sequence = [NodePath("../../Objects/Blue"), NodePath("../../Objects/Yellow"), NodePath("../../Objects/Green")]
+hint_sign = NodePath("../../Signs/HintSign")
+
+[node name="Door" type="Node2D" parent="."]
+position = Vector2(2976, 672)
+
+[node name="DoorClosed" type="Sprite2D" parent="Door"]
+position = Vector2(0, -12)
+texture = ExtResource("12_closed")
+
+[node name="DoorOpened" type="Sprite2D" parent="Door"]
+visible = false
+position = Vector2(0, -12)
+texture = ExtResource("13_open")
+
+[node name="Collider" type="StaticBody2D" parent="Door"]
+collision_layer = 16
+collision_mask = 0
+
+[node name="Shape" type="CollisionShape2D" parent="Door/Collider"]
+shape = SubResource("RectangleShape2D_door")
+
+[node name="DoorSound" type="AudioStreamPlayer2D" parent="Door"]
+stream = ExtResource("14_snd")
+volume_db = 2.0
+
+[node name="Instructions" parent="." instance=ExtResource("6_sign")]
+position = Vector2(2912, 800)
+direction = 1
+text = "Compuerta sellada. Repite la clave de sonido para abrirla."
